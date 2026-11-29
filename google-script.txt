@@ -329,6 +329,16 @@ function handleShelly(b) {
     return json({ ok: true });
   }
 
+  if (op === "wind") {
+    // TV skipped tonight's lights (or turned them off) because of wind: tell the family
+    const text = String(b.text || "Christmas lights: wind").slice(0, 300);
+    props.setProperty("shelly_wind", JSON.stringify({ text: text, at: Date.now() }));
+    if (TELEGRAM_TOKEN) TELEGRAM_CHAT_ID.split(",").map(function (c) { return c.trim(); }).filter(Boolean).forEach(function (chat) {
+      telegram("sendMessage", { chat_id: chat, text: text, disable_web_page_preview: true });
+    });
+    return json({ ok: true });
+  }
+
   if (op === "poll") {
     props.setProperty("shelly_seen", String(Date.now()));   // the TV is alive
     // TV checks for a pending command; if the command is older than 2 min it's stale — drop it
