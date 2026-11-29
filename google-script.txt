@@ -58,6 +58,7 @@ const LOG_TYPES = ["dogfed", "catfed", "dogsout", "litter", "nap"];
 function doGet(e) {
   // One-tap camera alert switches from the buttons on each Telegram camera alert (secret link, no family code)
   const q = (e && e.parameter) || {};
+  if (q.alarm && q.t && q.t === alarmToken()) return alarmLink(q);
   if (q.cam && q.t && q.t === camToken()) {
     const mode = String(q.cam);
     camSet(mode === "mute1h" ? "mute1h" : mode === "on" ? "on" : "off");
@@ -89,6 +90,7 @@ function doPost(e) {
   if (body.action === "doorbell") return handleDoorbell(body);   // before the log ops: it uses "op" too
   if (body.action === "shelly") return handleShelly(body);       // before the log ops: it uses "op" too
   if (body.action === "house") return handleHouse(body);         // cameras + Pablo relay (uses "op" too)
+  if (body.action === "alarm") return handleAlarm(body);         // home alarm (uses "op" too)
   if (body.op && String(body.op).indexOf("shop") === 0) return handleShopOp(body);
   if (body.op && String(body.op).indexOf("shift") === 0) return handleShiftOp(body);
   if (body.op && String(body.op).indexOf("cd") === 0) return handleCountdownOp(body);
@@ -143,7 +145,9 @@ function setTick(date, k, t, v) {
   // Alert Dad the moment a box goes from unticked to ticked: left home, and arrived at school.
   if (v && !wasDone && KIDS[k] && t < TASK_NAMES.length) {
     const icon = t === ARRIVED_TASK ? "\uD83C\uDFEB " : "\uD83D\uDE8C ";
-    sendAlert(icon + KIDS[k] + " " + TASK_NAMES[t] + " at " + fmtTime(typeof v === "number" ? v : Date.now()));
+    let extra = [];
+    if (t === 0) try { extra = alarmSchoolLeft(k, date); } catch (err) { console.log("alarm: " + err); }
+    sendAlert(icon + KIDS[k] + " " + TASK_NAMES[t] + " at " + fmtTime(typeof v === "number" ? v : Date.now()) + (extra.length ? "\n" + extra.join("\n") : ""));
   }
   return checks;
 }
@@ -1636,4 +1640,285 @@ function houseGetBig(cache, key) {
   const keys = []; for (let i = 0; i < n; i++) keys.push(key + "#" + i);
   const got = cache.getAll(keys);
   return keys.map(function (k) { return got[k] || ""; }).join("");
+}
+
+
+// ---------- Home alarm ----------
+// The TV is the alarm itself: it watches the four Shelly door sensors on the home Wi-Fi, runs the countdown,
+// sounds the camera sirens and shows the PIN pad. This script is its mailbox and memory: the arm mode, the PIN
+// (stored only as a salted hash), who's home, the history, and every Telegram message.
+// Phones and iPhone Shortcuts send {"key", "action":"alarm", "op": ...}:
+//   op "status"                        → mode, doors, history (the dashboard)
+//   op "arm"      mode home|away|basement, who
+//   op "disarm"   pin, who
+//   op "setpin"   pin, old (old PIN needed once one is set)
+//   op "tag"      tag couch|basement, who   (NFC stickers: couch = 2 more minutes to type the PIN; basement = arm the basement door)
+//   op "presence" who Dad|Mom|Julien|Vinny, home true|false
+// The TV sends op "tv" every few seconds to 30 seconds with its door readings and anything that happened.
+const ALARM_MODES = ["off", "home", "away", "basement"];
+const ALARM_PEOPLE = ["Dad", "Mom", "Julien", "Vinny"];
+const ALARM_PARENTS = ["Dad", "Mom"];
+const ALARM_SCHOOL_OFF = "08:30";        // after Vinny's school-time arm: disarm then if someone's home
+const ALARM_DASH = "https://kingsofleonxmail-debug.github.io/delgado-home-7x2khjo/family-dashboard.html#alarm";
+
+function alarmRead() {
+  const a = JSON.parse(PropertiesService.getScriptProperties().getProperty("alarm") || "{}");
+  a.mode = ALARM_MODES.indexOf(a.mode) >= 0 ? a.mode : "off";
+  a.presence = a.presence || {};
+  a.log = a.log || [];
+  return a;
+}
+function alarmWrite(a) {
+  a.log = (a.log || []).slice(0, 60);
+  PropertiesService.getScriptProperties().setProperty("alarm", JSON.stringify(a));
+}
+function alarmLog(a, text) { a.log.unshift({ ts: Date.now(), text: String(text).slice(0, 160) }); }
+function alarmToken() {
+  const props = PropertiesService.getScriptProperties();
+  let t = props.getProperty("alarm_token");
+  if (!t) { t = Utilities.getUuid().replace(/-/g, ""); props.setProperty("alarm_token", t); }
+  return t;
+}
+function alarmHash(salt, pin) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + String(pin), Utilities.Charset.UTF_8)
+    .map(function (b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
+}
+function alarmModeName(m) { return { off: "Disarmed", home: "Armed · Home", away: "Armed · Away", basement: "Basement armed" }[m] || m; }
+function alarmDoors() { return JSON.parse(CacheService.getScriptCache().get("alarm_doors") || "null"); }
+
+/** Changes the mode. Arming starts a 60-second exit delay; the TV does the rest. */
+function alarmSet(a, mode, who, why) {
+  const was = a.mode;
+  a.mode = mode;
+  a.since = Date.now();
+  a.by = who || "";
+  a.exitUntil = mode === "off" ? 0 : Date.now() + 60000;
+  a.extend = 0;
+  if (mode === "off") { a.alarmAt = 0; a.entry = null; a.school = ""; }
+  alarmLog(a, alarmModeName(mode) + (who ? " by " + who : "") + (why ? " (" + why + ")" : ""));
+  return was !== mode;
+}
+
+/** Someone counts as home unless their phone said it left. Nothing heard yet = home (safest for the 8:30 disarm). */
+function alarmHome(a, who) { const p = a.presence[who]; return !p || p.home !== false; }
+function alarmAway(a, who) { const p = a.presence[who]; return !!p && p.home === false && Date.now() - p.ts < 18 * 3600000; }
+
+function alarmSend(text, img, buttons, loud) {
+  if (!TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return sendAlert(text);
+  let blob = null;
+  if (typeof img === "string" && img.length > 100 && img.length < 2e6) {
+    try { blob = Utilities.newBlob(Utilities.base64Decode(img), "image/jpeg", "door.jpg"); } catch (err) {}
+  }
+  const markup = buttons ? JSON.stringify({ inline_keyboard: buttons }) : null;
+  TELEGRAM_CHAT_ID.split(",").map(function (c) { return c.trim(); }).filter(Boolean).forEach(function (chat) {
+    try {
+      const p = blob ? { chat_id: chat, caption: text, photo: blob } : { chat_id: chat, text: text, disable_web_page_preview: "true" };
+      if (markup) p.reply_markup = markup;
+      if (!loud) p.disable_notification = "true";
+      UrlFetchApp.fetch("https://api.telegram.org/bot" + TELEGRAM_TOKEN + (blob ? "/sendPhoto" : "/sendMessage"),
+        { method: "post", payload: p, muteHttpExceptions: true });
+    } catch (err) {}
+  });
+}
+function alarmArmButtons() {
+  const base = ScriptApp.getService().getUrl() + "?t=" + alarmToken() + "&alarm=";
+  return [[{ text: "🛡️ Arm Away", url: base + "away" }, { text: "🏠 Arm Home", url: base + "home" }]];
+}
+
+function handleAlarm(b) {
+  const op = String(b.op || "");
+  const who = ALARM_PEOPLE.indexOf(b.who) >= 0 ? b.who : String(b.who || "").slice(0, 20);
+  if (op === "tv") return alarmTv(b);
+  if (op === "status") {
+    markWatch();
+    const a = alarmRead(), tv = JSON.parse(CacheService.getScriptCache().get("alarm_tv") || "null");
+    return json({ mode: a.mode, since: a.since || 0, by: a.by || "", exitUntil: a.exitUntil || 0, entry: a.entry || null,
+                  alarmAt: a.alarmAt || 0, pinSet: !!a.pinHash, doors: alarmDoors(), tv: tv, presence: a.presence,
+                  log: a.log.slice(0, 25), now: Date.now() });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const a = alarmRead();
+    if (op === "arm") {
+      const mode = String(b.mode || "");
+      if (["home", "away", "basement"].indexOf(mode) < 0) return json({ ok: false, message: "Unknown mode" });
+      alarmSet(a, mode, who);
+      alarmWrite(a);
+      return json({ ok: true, mode: a.mode, message: alarmModeName(mode) + " — 60 seconds to get out" });
+    }
+    if (op === "disarm") {
+      if (!a.pinHash) return json({ ok: false, message: "Set a PIN on the dashboard first" });
+      if ((a.lockUntil || 0) > Date.now()) return json({ ok: false, message: "Too many wrong PINs — try again at " + fmtTime(a.lockUntil) });
+      if (alarmHash(a.pinSalt, b.pin) !== a.pinHash) {
+        a.bad = (a.badAt && Date.now() - a.badAt < 600000 ? a.bad || 0 : 0) + 1; a.badAt = Date.now();
+        if (a.bad >= 5) { a.lockUntil = Date.now() + 300000; a.bad = 0; alarmSend("⚠️ Alarm: 5 wrong PINs in a row" + (who ? " (" + who + ")" : "") + ". The PIN pad is locked for 5 minutes.", null, null, true); }
+        alarmLog(a, "Wrong PIN" + (who ? " (" + who + ")" : ""));
+        alarmWrite(a);
+        return json({ ok: false, message: "Wrong PIN" });
+      }
+      const wasAlarm = !!a.alarmAt;
+      a.bad = 0;
+      alarmSet(a, "off", who, "PIN");
+      alarmWrite(a);
+      if (wasAlarm) alarmSend("✅ Alarm stopped — disarmed with the PIN" + (who ? " by " + who : "") + " at " + fmtTime(Date.now()) + ".", null, null, true);
+      return json({ ok: true, mode: "off", message: "Disarmed" });
+    }
+    if (op === "setpin") {
+      const pin = String(b.pin || "");
+      if (!/^\d{4,8}$/.test(pin)) return json({ ok: false, message: "Use 4 to 8 numbers" });
+      if (a.pinHash && alarmHash(a.pinSalt, b.old) !== a.pinHash) return json({ ok: false, message: "The current PIN is wrong" });
+      a.pinSalt = Utilities.getUuid().replace(/-/g, "").slice(0, 16);
+      a.pinHash = alarmHash(a.pinSalt, pin);
+      alarmLog(a, "PIN " + (b.old ? "changed" : "set") + (who ? " by " + who : ""));
+      alarmWrite(a);
+      return json({ ok: true, message: "PIN saved" });
+    }
+    if (op === "tag") {
+      const tag = String(b.tag || "");
+      if (tag === "basement") {
+        if (a.mode === "away" || a.mode === "home") return json({ ok: true, message: "The whole house is already armed" });
+        alarmSet(a, "basement", who || "Julien", "basement tag");
+        alarmWrite(a);
+        return json({ ok: true, message: "Basement door armed — 60 seconds to get out" });
+      }
+      if (tag === "couch") {
+        if (!a.entry || a.entry.door === "Basement") return json({ ok: false, message: a.entry ? "The basement door needs the PIN" : "No countdown running" });
+        a.extend = Date.now();
+        alarmLog(a, "Couch tag: 2 minutes to type the PIN" + (who ? " (" + who + ")" : ""));
+        alarmWrite(a);
+        return json({ ok: true, message: "2 minutes — type the PIN on Pablo" });
+      }
+      return json({ ok: false, message: "Unknown tag" });
+    }
+    if (op === "presence") {
+      if (ALARM_PEOPLE.indexOf(who) < 0) return json({ ok: false, message: "Unknown person" });
+      const home = b.home !== false && b.home !== "false";
+      const before = a.presence[who];
+      a.presence[who] = { home: home, ts: Date.now() };
+      let msg = who + (home ? " is home" : " left");
+      if (!before || before.home !== home) alarmLog(a, msg);
+      // Both parents just left: arm if everyone's out, otherwise ask (the boys might be home)
+      if (!home && ALARM_PARENTS.indexOf(who) >= 0 && ALARM_PARENTS.every(function (p) { return alarmAway(a, p); }) && a.mode !== "away") {
+        if (["Julien", "Vinny"].every(function (k) { return alarmAway(a, k); })) {
+          alarmSet(a, "away", "", "everyone left");
+          alarmSend("🛡️ Everyone's out — the alarm armed itself (Away) at " + fmtTime(Date.now()) + ".", null, null, false);
+          msg += " · armed Away";
+        } else {
+          alarmSend("🚗 You're both out and the boys may be home. Arm the alarm?", null, alarmArmButtons(), true);
+          msg += " · asked on Telegram";
+        }
+      }
+      alarmWrite(a);
+      return json({ ok: true, message: msg });
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return json({ error: "unknown op" });
+}
+
+/** The TV checks in: door readings and events in, the mode and any couch-tag extension out. */
+function alarmTv(b) {
+  const cache = CacheService.getScriptCache();
+  cache.put("alarm_tv", JSON.stringify({ at: Date.now(), ver: String(b.ver || ""), gw: b.gw || null }), 21600);
+  if (Array.isArray(b.doors)) cache.put("alarm_doors", JSON.stringify({ at: Date.now(), list: b.doors.slice(0, 12) }), 21600);
+  const events = Array.isArray(b.ev) ? b.ev.slice(0, 10) : [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let a, changed = false;
+  try {
+    a = alarmRead();
+    events.forEach(function (e) {
+      const door = String(e.door || "").slice(0, 30), cam = String(e.cam || "").slice(0, 30);
+      if (e.kind === "entry" && a.mode !== "off") {
+        a.entry = { door: door, at: Date.now() }; changed = true;
+        alarmLog(a, door + " opened while armed — countdown");
+        const pin = door === "Basement" ? "Type the PIN on Pablo or the dashboard." : "Tap the couch tag for 2 minutes, then type the PIN on Pablo.";
+        alarmSend("🚪 " + door + " door opened while armed · " + fmtTime(Date.now()) + "\n" + pin, e.img,
+          [[{ text: "🔢 Open the PIN pad", url: ALARM_DASH }]], false);
+      } else if (e.kind === "alarm" && a.mode !== "off") {
+        a.alarmAt = Date.now(); changed = true;
+        alarmLog(a, "🚨 ALARM — " + door + " door, no PIN");
+        alarmSend("🚨 ALARM — " + door + " door opened and nobody typed the PIN.\n" + fmtTime(Date.now()) +
+          (cam ? " · photo: " + cam : "") + "\nSirens are sounding. Stop it with the PIN.", e.img,
+          [[{ text: "🔢 Stop it (PIN pad)", url: ALARM_DASH }]], true);
+      } else if (e.kind === "disarm" && a.mode !== "off") {
+        // The TV's own PIN pad checked the PIN against the hash it was given
+        const wasAlarm = !!a.alarmAt;
+        alarmSet(a, "off", String(e.who || "TV"), "PIN on " + (e.where || "the TV")); changed = true;
+        if (wasAlarm) alarmSend("✅ Alarm stopped — disarmed with the PIN on " + (e.where || "the TV") + " at " + fmtTime(Date.now()) + ".", null, null, true);
+      } else if (e.kind === "arm" && ["home", "away", "basement"].indexOf(e.mode) >= 0) {
+        alarmSet(a, e.mode, String(e.who || "TV")); changed = true;
+      } else if (e.kind === "badpin") {
+        alarmLog(a, "Wrong PIN on " + (e.where || "the TV")); changed = true;
+      } else if (e.kind === "quiet") {
+        alarmLog(a, String(e.text || "").slice(0, 120)); changed = true;
+        if (e.tell) alarmSend("ℹ️ " + String(e.text || "").slice(0, 300), null, null, false);
+      }
+    });
+    // Vinny's school-time arm: at 8:30, disarm if someone's home, otherwise stay armed
+    const tz = Session.getScriptTimeZone(), today = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
+    if (a.school === today && a.mode !== "off" && !a.alarmAt && Utilities.formatDate(new Date(), tz, "HH:mm") >= ALARM_SCHOOL_OFF) {
+      a.school = "";
+      const homeNow = ALARM_PARENTS.filter(function (p) { return alarmHome(a, p); });
+      if (homeNow.length) {
+        alarmSet(a, "off", "", "8:30 — " + homeNow.join(" and ") + " home");
+        alarmSend("🏠 8:30 — alarm disarmed (" + homeNow.join(" and ") + " home).", null, null, false);
+      } else {
+        alarmLog(a, "8:30 — nobody home, staying armed");
+        alarmSend("🛡️ 8:30 — nobody's home, so the alarm stays armed.", null, null, false);
+      }
+      changed = true;
+    }
+    if (changed) alarmWrite(a);
+  } finally {
+    lock.releaseLock();
+  }
+  return json({ mode: a.mode, since: a.since || 0, exitUntil: a.exitUntil || 0, extend: a.extend || 0,
+                alarmAt: a.alarmAt || 0, pinSalt: a.pinSalt || "", pinHash: a.pinHash || "",
+                active: watching(), now: Date.now() });
+}
+
+/** Called from setTick when a boy's "left for school" ticks. */
+function alarmSchoolLeft(k, date) {
+  const checks = readChecks(date), extra = [];
+  const bothGone = KIDS.every(function (_, i) { return (checks[i] || [])[0]; });
+  if (bothGone) {
+    const d = alarmDoors(), front = d && (d.list || []).filter(function (x) { return /front/i.test(x.name); })[0];
+    extra.push(!front || Date.now() - d.at > 15 * 60000 ? "Front door: no reading from the sensor"
+      : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅");
+  }
+  if (KIDS[k] === "Vinny") {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const a = alarmRead();
+      if (a.mode === "off") {
+        const parentHome = ALARM_PARENTS.some(function (p) { return alarmHome(a, p); });
+        alarmSet(a, parentHome ? "home" : "away", "Vinny", "left for school");
+        a.school = date;
+        alarmWrite(a);
+        extra.push("🛡️ Alarm armed (" + (parentHome ? "Home" : "Away") + ") — disarms at 8:30 if someone's home.");
+      }
+    } finally { lock.releaseLock(); }
+  }
+  return extra;
+}
+
+/** Telegram's "Arm" buttons land here (secret link; arming only — disarming always takes the PIN). */
+function alarmLink(q) {
+  const mode = q.alarm === "home" ? "home" : "away";
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let msg;
+  try {
+    const a = alarmRead();
+    if (a.mode === mode) msg = "The alarm is already " + alarmModeName(mode) + ".";
+    else { alarmSet(a, mode, "Telegram"); alarmWrite(a); msg = alarmModeName(mode) + " — the doors are watched in 60 seconds."; }
+  } finally { lock.releaseLock(); }
+  return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<div style="font:18px system-ui;background:#080D1B;color:#E8EEFB;padding:40px 24px;min-height:100vh">' +
+    '<h2 style="color:#22D3EE">🛡️ Delgado alarm</h2><p>' + esc(msg) + '</p><p><a href="' + ALARM_DASH +
+    '" style="color:#22D3EE">Open the alarm on the dashboard</a></p></div>').setTitle("Alarm");
 }

@@ -324,6 +324,18 @@ body:not(.solo) .dock ~ .aicap,body:not(.solo) .dock ~ #ciSheet{bottom:calc(84px
 /* Naps */
 .btn{background:var(--panel2);border:1px solid var(--line2);color:var(--text);font:inherit;font-size:.84rem;font-weight:700;padding:.65rem 1rem;border-radius:var(--inner);cursor:pointer}
 .btn.primary{background:rgba(var(--accent-rgb),.14);border-color:rgba(var(--accent-rgb),.6);color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.2)}
+.al-big{font-size:2.1rem;font-weight:800;margin:.6rem 0 .2rem}
+.al-big.armed{color:var(--good)}.al-big.count{color:var(--warm)}.al-big.siren{color:var(--bad);animation:alBlink 1s steps(2) infinite}
+@keyframes alBlink{50%{opacity:.35}}
+.al-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem;margin:.9rem 0}
+.al-door{padding:.65rem .8rem;border-radius:var(--inner);border:1px solid var(--line2);background:var(--panel2);font-weight:700}
+.al-door.open{border-color:var(--bad);color:var(--bad)}.al-door small{display:block;font-weight:500;opacity:.7;font-size:.72rem}
+.al-arm{display:flex;gap:.6rem;flex-wrap:wrap}.al-arm[hidden],#alSetPin[hidden]{display:none}
+.al-dots{font-size:2rem;letter-spacing:.4em;text-align:center;margin:.4rem 0 .8rem;font-weight:800}
+.al-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;max-width:20rem;margin:0 auto}
+.al-pad button{font-size:1.5rem;padding:.9rem 0}
+.al-say{text-align:center;margin-top:.7rem;min-height:1.2em}
+.al-log div{padding:.4rem 0;border-bottom:1px solid var(--line2);font-size:.85rem}.al-log b{opacity:.65;font-weight:600;margin-right:.5rem}
 .napstat .v{font-size:2.1rem;font-weight:800;line-height:1.1}
 .napstat .v.on{color:var(--accent);text-shadow:0 0 18px rgba(var(--accent-rgb),.45)}
 .napstat .v.none{color:var(--muted);font-size:1.45rem}
@@ -872,6 +884,30 @@ body.scrolled .slimbar{transform:none;visibility:visible}
         <button type="button" class="btn" data-cam="off">Off</button>
       </div>
       <div class="ps" id="camStatus" style="margin-top:.4rem"></div>
+    </section>
+      </div>
+      <div class="view" data-view="alarm">
+    <section class="panel">
+      <div class="ph"><div><div class="pt">🛡️ Home alarm</div><div class="ps" id="alSub">Four door sensors · the TV runs the alarm</div></div><span class="tag" id="alTag">…</span></div>
+      <div class="al-big" id="alBig">Checking…</div>
+      <div class="ps" id="alWhen"></div>
+      <div class="al-doors" id="alDoors"></div>
+      <div class="al-arm" id="alArm">
+        <button type="button" class="btn primary" data-arm="home">🏠 Arm Home</button>
+        <button type="button" class="btn primary" data-arm="away">🚗 Arm Away</button>
+        <button type="button" class="btn" data-arm="basement">⬇️ Basement only</button>
+      </div>
+    </section>
+    <section class="panel" id="alPinPanel">
+      <div class="ph"><div><div class="pt" id="alPinTitle">Disarm</div><div class="ps" id="alPinSub">Type the family PIN</div></div></div>
+      <div class="al-dots" id="alDots">– – – –</div>
+      <div class="al-pad" id="alPad"></div>
+      <div class="ps al-say" id="alSay"></div>
+      <button type="button" class="btn" id="alSetPin" style="margin-top:.6rem">Change the PIN</button>
+    </section>
+    <section class="panel">
+      <div class="ph"><div><div class="pt">History</div><div class="ps">Arming, doors and PINs — newest first</div></div></div>
+      <div class="al-log" id="alLog"><div class="empty">Nothing yet.</div></div>
     </section>
       </div>
       <div class="view" data-view="lights">
@@ -2212,6 +2248,7 @@ const SECTIONS = [
   ["shop","🛒","Shopping list","Shopping"],
   ["weather","🌤️","Weekend & weather","Weather"],
   ["door","🚪","Front door","Door"],
+  ["alarm","🛡️","Home alarm","Alarm"],
   ["lights","🎄","Christmas lights","Lights"],
   ["countdown","⭐","Countdowns","Countdown"]
 ];
@@ -2264,6 +2301,10 @@ function summary(id){
     return { line: `${today.length} today · last: ${lt}`, big: fresh ? (last.kind === "ring" ? "Ding dong!" : "Someone's there") : `${today.length} today`, sub: "Last: " + lt, cls: fresh ? "hot" : "" };
   }
   if(id === "lights"){ return { line: SHELLY.on === true ? "Lights are ON" : SHELLY.on === false ? "Lights are OFF" : "Tap to check", big: SHELLY.on ? "ON" : "OFF", sub: SHELLY.on ? "Shelly plug is on" : "Shelly plug is off", cls: SHELLY.on ? "hot" : "" }; }
+  if(id === "alarm"){ const d = window.ALARM && ALARM.st; if(!d) return { line:"Checking…", big:"—", sub:"Home alarm", cls:"" };
+    const siren = d.alarmAt && d.mode !== "off", open = ((d.doors && d.doors.list) || []).filter(x => x.open).map(x => x.name);
+    return { line: siren ? "🚨 ALARM" : alName(d.mode) + (open.length ? " · open: " + open.join(", ") : ""), big: siren ? "ALARM" : d.mode === "off" ? "Off" : "Armed",
+             sub: open.length ? "Open: " + open.join(", ") : "All doors closed", cls: siren ? "warn" : d.mode !== "off" ? "hot" : "" }; }
   if(id === "countdown"){ const n = txt("#kCd"), t = txt("#kCdTag"); return { line: t ? `${n} to ${t}` : "Nothing set", big: n, sub: t ? "to " + t : "Add one", cls:"" }; }
   return { line:"", big:"", sub:"", cls:"" };
 }
@@ -2313,6 +2354,7 @@ function showSection(id, opts = {}){
   if(id === "door"){ renderDoor(); pullVisitors(); pullCam(); pullStatus(); }
   else if(window.HOUSE && HOUSE.liveOn) stopLive();
   if(id === "lights") shellyStatus();
+  if(id === "alarm") pullAlarm();
   if(!opts.keepScroll) $("stage").scrollTop = 0;
   if(isPhone() && opts.open){
     const wasViewing = document.body.classList.contains("viewing");
@@ -2579,6 +2621,73 @@ let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() 
 setInterval(pullState, 10000);
 setInterval(pullVisitors, 60000); setTimeout(pullVisitors, 2500);
 setInterval(pullCalendar, 10*60*1000);
+
+/* ---------- Home alarm (the TV runs it; the family script keeps the mode, PIN hash and history) ---------- */
+var ALARM = { st:null, pin:"", setting:0, old:"" };
+function alName(m){ return ({ off:"Disarmed", home:"Armed · Home", away:"Armed · Away", basement:"Basement armed" })[m] || m; }
+function alSay(m, bad){ $("alSay").textContent = m || ""; $("alSay").style.color = bad ? "var(--bad)" : ""; }
+function renderAlarm(){
+  const d = ALARM.st; if(!d) return;
+  const now = Date.now() + ((d.now || Date.now()) - (ALARM.got || Date.now()));
+  const siren = !!d.alarmAt && d.mode !== "off", count = !siren && d.entry && d.mode !== "off" && now - d.entry.at < 130000;
+  const big = $("alBig");
+  big.textContent = siren ? "🚨 ALARM" : count ? "⏳ " + d.entry.door + " door opened" : alName(d.mode);
+  big.className = "al-big" + (siren ? " siren" : count ? " count" : d.mode !== "off" ? " armed" : "");
+  const exit = d.mode !== "off" && d.exitUntil > now ? Math.ceil((d.exitUntil - now) / 1000) : 0;
+  $("alWhen").textContent = siren ? "Sirens are on — type the PIN to stop them"
+    : count ? (d.entry.door === "Basement" ? "Type the PIN within a minute" : "Type the PIN (the couch tag gives 2 minutes)")
+    : exit ? `Watching the doors in ${exit} s` : d.since ? `Since ${tstr(d.since)}${d.by ? " · " + d.by : ""}` : "";
+  $("alTag").textContent = d.mode === "off" ? "Off" : "On"; $("alTag").className = "tag " + (siren ? "bad" : d.mode === "off" ? "" : "good");
+  const tvAge = d.tv ? (d.now - d.tv.at) : Infinity;
+  $("alSub").textContent = tvAge < 120000 ? "The TV is watching the doors" : "⚠️ The TV hasn't checked in lately — the alarm needs the TV on";
+  const doors = (d.doors && d.doors.list) || [];
+  $("alDoors").innerHTML = doors.length ? doors.map(x => `<div class="al-door${x.open ? " open" : ""}">${x.open ? "🔴" : "🟢"} ${esc(x.name)}<small>${x.open ? "Open" : "Closed"}${x.bat >= 0 && x.bat <= 20 ? " · battery " + x.bat + "%" : ""}</small></div>`).join("")
+    : `<div class="empty">No door readings yet — they show up once the TV app is updated.</div>`;
+  $("alArm").hidden = d.mode !== "off";
+  if(!ALARM.setting){
+    $("alPinTitle").textContent = !d.pinSet ? "Set the family PIN" : d.mode === "off" ? "PIN" : "Disarm";
+    $("alPinSub").textContent = !d.pinSet ? "4 to 8 numbers — everyone uses the same one" : d.mode === "off" ? "Needed to disarm. Arming doesn't need it." : "Type the family PIN";
+    $("alSetPin").hidden = !d.pinSet;
+  }
+  $("alLog").innerHTML = (d.log || []).length ? d.log.map(l => `<div><b>${esc(new Date(l.ts).toLocaleString([], { weekday:"short", hour:"numeric", minute:"2-digit" }))}</b>${esc(l.text)}</div>`).join("") : `<div class="empty">Nothing yet.</div>`;
+  navSoon();
+}
+async function pullAlarm(){
+  try { const d = await api({ action:"alarm", op:"status" }); if(d && !d.error){ ALARM.st = d; ALARM.got = Date.now(); renderAlarm(); } } catch(e){}
+}
+function alDots(){ $("alDots").textContent = ALARM.pin ? "●".repeat(ALARM.pin.length) : "– – – –"; }
+$("alPad").innerHTML = ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].map(k => `<button type="button" class="btn${k === "✓" ? " primary" : ""}" data-k="${k}">${k}</button>`).join("");
+$("alPad").addEventListener("click", async e => {
+  const b = e.target.closest("[data-k]"); if(!b) return; const k = b.dataset.k; touched();
+  if(k === "⌫"){ ALARM.pin = ALARM.pin.slice(0, -1); alDots(); return; }
+  if(k !== "✓"){ if(ALARM.pin.length < 8) ALARM.pin += k; alDots(); return; }
+  const pin = ALARM.pin; ALARM.pin = ""; alDots(); if(!pin) return;
+  const d = ALARM.st || {};
+  try{
+    if(ALARM.setting === 1){ ALARM.old = pin; ALARM.setting = 2; $("alPinTitle").textContent = "New PIN"; $("alPinSub").textContent = "Type the new PIN"; alSay(""); return; }
+    if(!d.pinSet || ALARM.setting === 2){
+      alSay("Saving…");
+      const r = await api({ action:"alarm", op:"setpin", pin, old: ALARM.old || "", who });
+      ALARM.setting = 0; ALARM.old = ""; alSay(r.message, !r.ok); pullAlarm(); return;
+    }
+    if(d.mode === "off"){ alSay("The alarm is already off."); return; }
+    alSay("Checking…");
+    const r = await api({ action:"alarm", op:"disarm", pin, who });
+    alSay(r.ok ? "✓ Disarmed" : r.message, !r.ok); pullAlarm();
+  }catch(err){ alSay("Couldn't reach the family server — try again.", true); }
+});
+$("alSetPin").addEventListener("click", () => { ALARM.setting = 1; ALARM.pin = ""; alDots();
+  $("alPinTitle").textContent = "Change the PIN"; $("alPinSub").textContent = "First, the current PIN"; $("alSetPin").hidden = true; alSay(""); });
+$("alArm").addEventListener("click", async e => {
+  const b = e.target.closest("[data-arm]"); if(!b) return; touched(); alSay("Arming…");
+  try { const r = await api({ action:"alarm", op:"arm", mode: b.dataset.arm, who }); alSay(r.message, !r.ok); pullAlarm(); }
+  catch(err){ alSay("Couldn't reach the family server — try again.", true); }
+});
+setInterval(() => { if(current === "alarm") renderAlarm(); }, 1000);
+setInterval(() => { if(current === "alarm" && document.visibilityState === "visible") pullAlarm(); }, 4000);
+setInterval(() => { if(document.visibilityState === "visible") pullAlarm(); }, 60000);
+pullAlarm();
+if(location.hash === "#alarm") setTimeout(() => showSection("alarm", { open:true }), 300);
 </script>
 </body>
 </html>

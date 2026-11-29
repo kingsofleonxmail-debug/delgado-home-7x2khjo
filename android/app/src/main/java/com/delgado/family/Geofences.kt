@@ -17,9 +17,20 @@ import org.json.JSONObject
 import java.util.Locale
 import kotlin.concurrent.thread
 
-/** Watches Mom's two workplaces and reports arrive/leave to the family script. */
+/** Watches Mom's two workplaces (arrive/leave) and home (for the alarm), and reports to the family script. */
 object Geofences {
     const val NEAR = "near:"
+    const val HOME = "Home"
+    /** Home zone: about 650 ft around the spot saved in Settings. */
+    const val HOME_RADIUS_M = 200f
+
+    /** Tells the alarm this phone left or got home. Blocking — call from a background thread. */
+    fun reportPresence(ctx: Context, home: Boolean) {
+        val state = if (home) "home" else "away"
+        val res = Api.post(ctx, JSONObject().put("action", "alarm").put("op", "presence")
+            .put("who", Prefs.owner(ctx)).put("home", home))
+        if (res != null && res.optBoolean("ok")) Prefs.setLastPresence(ctx, state)
+    }
 
     fun hasFine(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -57,10 +68,13 @@ object Geofences {
     fun start(ctx: Context, done: (String) -> Unit = {}) {
         val app = ctx.applicationContext
         thread {
-            if (!Prefs.workTracking(app)) { done("Work alerts are off."); return@thread }
+            val work = Prefs.workTracking(app)
+            val homeSpot = if (Prefs.homePresence(app)) Prefs.coords(app, HOME) else null
+            LocationServices.getGeofencingClient(app).removeGeofences(pendingIntent(app))
+            if (!work && homeSpot == null) { done("Work alerts are off."); return@thread }
             if (!hasFine(app) || !hasBackground(app)) { done("Location permission needed — tap the buttons above."); return@thread }
-            val failed = geocodeMissing(app)
-            val fences = Config.WORKPLACES.flatMap { w ->
+            val failed = if (work) geocodeMissing(app) else emptyList()
+            val fences = (if (work) Config.WORKPLACES else emptyList()).flatMap { w ->
                 val c = Prefs.coords(app, w.name) ?: return@flatMap emptyList<Geofence>()
                 // Big "approach" ring: entering it turns on precise GPS (see WorkTracker.kt)
                 val near = Geofence.Builder()
@@ -81,11 +95,19 @@ object Geofences {
                     .setNotificationResponsiveness(0)       // ask Android for its fastest updates
                     .build())
             }
-            if (fences.isEmpty()) { done("Couldn't find the workplaces — use the \"I'm here now\" buttons."); return@thread }
-            val request = GeofencingRequest.Builder().setInitialTrigger(0).addGeofences(fences).build()
+            val all = fences.toMutableList()
+            if (homeSpot != null) all.add(Geofence.Builder()
+                .setRequestId(HOME)
+                .setCircularRegion(homeSpot.first, homeSpot.second, HOME_RADIUS_M)
+                .setExpirationDuration(Geofence.NEVER_EXPIRE)
+                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
+                .setNotificationResponsiveness(0)
+                .build())
+            if (all.isEmpty()) { done("Couldn't find the workplaces — use the \"I'm here now\" buttons."); return@thread }
+            val request = GeofencingRequest.Builder().setInitialTrigger(0).addGeofences(all).build()
             LocationServices.getGeofencingClient(app).addGeofences(request, pendingIntent(app))
                 .addOnSuccessListener {
-                    val names = fences.map { it.requestId }.filter { !it.startsWith(NEAR) }.joinToString(" and ")
+                    val names = all.map { it.requestId }.filter { !it.startsWith(NEAR) }.joinToString(" and ")
                     done("Watching $names." + if (failed.isNotEmpty()) " Couldn't find ${failed.joinToString()} — use its \"I'm here now\" button." else "")
                 }
                 .addOnFailureListener { e -> done("Couldn't start watching: ${e.message}. Check Location is on.") }
@@ -108,7 +130,15 @@ class GeofenceReceiver : BroadcastReceiver() {
         val recentlyArrived = { place: String ->
             Prefs.lastWorkEvent(app, place) == "arrive" && System.currentTimeMillis() - Prefs.lastWorkTime(app, place) < 16 * 3600_000L }
         val backupArrivals = mutableListOf<String>()
+        var presence: Boolean? = null
         for (id in ids) {
+            if (id == Geofences.HOME) {
+                when (ev.geofenceTransition) {
+                    Geofence.GEOFENCE_TRANSITION_ENTER -> presence = true
+                    Geofence.GEOFENCE_TRANSITION_EXIT -> presence = false
+                }
+                continue
+            }
             val near = id.startsWith(Geofences.NEAR)
             val place = id.removePrefix(Geofences.NEAR)
             when (ev.geofenceTransition) {
@@ -124,10 +154,11 @@ class GeofenceReceiver : BroadcastReceiver() {
                 Geofence.GEOFENCE_TRANSITION_DWELL -> if (!near && !recentlyArrived(place)) backupArrivals.add("arrive:$place")
             }
         }
-        if (backupArrivals.isEmpty()) return
+        if (backupArrivals.isEmpty() && presence == null) return
         val pending = goAsync()
         thread {
             try {
+                presence?.let { if (Prefs.homePresence(app)) Geofences.reportPresence(app, it) }
                 for (item in backupArrivals) {
                     val (event, place) = item.split(":", limit = 2)
                     WorkTrackerService.report(app, place, event)
@@ -142,7 +173,7 @@ class GeofenceReceiver : BroadcastReceiver() {
 /** Geofences are cleared when the phone restarts or the app updates, so set them up again. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (Prefs.workTracking(context)) Geofences.start(context)
+        if (Prefs.workTracking(context) || Prefs.homePresence(context)) Geofences.start(context)
         DashboardWidget.requestRefresh(context)
     }
 }

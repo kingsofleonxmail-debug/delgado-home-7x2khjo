@@ -44,6 +44,7 @@ class SettingsActivity : Activity() {
     private lateinit var permStatus: TextView
     private lateinit var placeStatus: TextView
     private lateinit var ciStatus: TextView
+    private lateinit var homeStatus: TextView
     private var pendingCheckIn: EditText? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -118,7 +119,10 @@ class SettingsActivity : Activity() {
             isChecked = Prefs.workTracking(this@SettingsActivity)
             setOnCheckedChangeListener { _, on ->
                 Prefs.setWorkTracking(this@SettingsActivity, on)
-                if (on) startWatching() else { Geofences.stop(this@SettingsActivity); workStatus.text = "Work alerts are off." }
+                if (on) startWatching() else {
+                    Geofences.stop(this@SettingsActivity); workStatus.text = "Work alerts are off."
+                    if (Prefs.homePresence(this@SettingsActivity)) Geofences.start(this@SettingsActivity)
+                }
                 updatePermStatus()
             }
         }
@@ -145,6 +149,31 @@ class SettingsActivity : Activity() {
             workBox.addView(button("I'm at ${w.name} now — use this spot") { useCurrentSpot(w.name) }, lp(top = 8))
         }
 
+        // ----- Home alarm: tell it when this phone leaves or gets home -----
+        val homeCard = card(col)
+        homeCard.addView(label("HOME ALARM"))
+        homeCard.addView(small("When both Dad's and Mom's phones have left home, the alarm arms itself (or asks on Telegram if " +
+            "the boys might be home). Only \"left\" or \"home\" is sent — never where you are."))
+        homeStatus = small("")
+        homeCard.addView(Switch(this).apply {
+            text = "Tell the alarm when I leave / get home"
+            setTextColor(cText)
+            isChecked = Prefs.homePresence(this@SettingsActivity)
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setHomePresence(this@SettingsActivity, on)
+                if (on && Prefs.coords(this@SettingsActivity, Geofences.HOME) == null) homeStatus.text = "Now tap \"I'm home now\" while you're at the house."
+                else Geofences.start(this@SettingsActivity) { msg -> runOnUiThread { homeStatus.text = if (on) msg else "Home alerts are off." } }
+            }
+        }, lp(top = 10))
+        homeCard.addView(button("I'm home now — save this spot") { useCurrentSpot(Geofences.HOME) }, lp(top = 8))
+        homeCard.addView(button("Allow location \"all the time\"") {
+            if (!Geofences.hasFine(this)) requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 1)
+            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2)
+        }, lp(top = 8))
+        homeCard.addView(button("Don't let battery saver stop it") { askBatteryExemption() }, lp(top = 8))
+        homeCard.addView(homeStatus, lp(top = 8))
+        updateHomeStatus()
+
         // ----- Check in (Dad and Mom) -----
         val ciCard = card(col)
         ciCard.addView(label("CHECK IN"))
@@ -163,7 +192,7 @@ class SettingsActivity : Activity() {
         refreshWorkVisibility()
         updatePermStatus()
         updatePlaceStatus()
-        if (Prefs.workTracking(this)) startWatching()
+        if (Prefs.workTracking(this) || Prefs.homePresence(this)) startWatching()
     }
 
     override fun onResume() {
@@ -179,7 +208,18 @@ class SettingsActivity : Activity() {
             return
         }
         updatePermStatus()
-        if (Prefs.workTracking(this)) startWatching()
+        if (Prefs.workTracking(this) || Prefs.homePresence(this)) startWatching()
+        updateHomeStatus()
+    }
+
+    private fun updateHomeStatus() {
+        val c = Prefs.coords(this, Geofences.HOME)
+        val perm = Geofences.hasFine(this) && Geofences.hasBackground(this)
+        homeStatus.text = listOf(
+            "Home spot: " + (c?.let { "saved" } ?: "not saved yet"),
+            if (perm) "✓ Location all the time" else "✗ Location \"all the time\" needed",
+            "Last told the alarm: " + Prefs.lastPresence(this).ifEmpty { "nothing yet" }
+        ).joinToString("\n")
     }
 
     private fun refreshWorkVisibility() {
@@ -251,14 +291,23 @@ class SettingsActivity : Activity() {
 
     @SuppressLint("MissingPermission")
     private fun useCurrentSpot(place: String) {
-        if (!Geofences.hasFine(this)) { workStatus.text = "Allow location first (step 1)."; return }
-        workStatus.text = "Finding where you are…"
+        if (!Geofences.hasFine(this)) {
+            (if (place == Geofences.HOME) homeStatus else workStatus).text = "Allow location first."
+            return
+        }
+        (if (place == Geofences.HOME) homeStatus else workStatus).text = "Finding where you are…"
         LocationServices.getFusedLocationProviderClient(this)
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
             .addOnSuccessListener { loc ->
                 if (loc == null) { workStatus.text = "Couldn't get a location fix. Try again outside or near a window."; return@addOnSuccessListener }
                 Prefs.setCoords(this, place, loc.latitude, loc.longitude)
                 updatePlaceStatus()
+                if (place == Geofences.HOME) {
+                    updateHomeStatus()
+                    homeStatus.text = "Saved home. " + homeStatus.text
+                    if (Prefs.homePresence(this)) Geofences.start(this) { msg -> runOnUiThread { updateHomeStatus() } }
+                    return@addOnSuccessListener
+                }
                 workStatus.text = "Saved this spot for $place."
                 if (Prefs.workTracking(this)) startWatching()
             }

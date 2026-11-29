@@ -34,6 +34,12 @@ object Prefs {
     fun setLastWork(ctx: Context, place: String, event: String) =
         p(ctx).edit().putString("work-last-$place", event).putLong("work-last-ts-$place", System.currentTimeMillis()).apply()
 
+    /** Tell the home alarm when this phone leaves or gets home (Dad's and Mom's phones). */
+    fun homePresence(ctx: Context): Boolean = p(ctx).getBoolean("home-presence", false)
+    fun setHomePresence(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("home-presence", v).apply()
+    fun lastPresence(ctx: Context): String = p(ctx).getString("presence-last", "") ?: ""
+    fun setLastPresence(ctx: Context, v: String) = p(ctx).edit().putString("presence-last", v).apply()
+
     fun lastWidgetJson(ctx: Context): String? = p(ctx).getString("widget-json", null)
     fun setLastWidgetJson(ctx: Context, v: String) = p(ctx).edit().putString("widget-json", v).apply()
 }
