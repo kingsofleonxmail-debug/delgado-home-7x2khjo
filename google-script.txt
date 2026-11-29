@@ -1844,7 +1844,8 @@ function alarmTv(b) {
           (cam ? " · photo: " + cam : "") + "\nSirens are sounding. Stop it with the PIN.", e.img,
           [[{ text: "🔢 Stop it (PIN pad)", url: ALARM_DASH }]], true);
       } else if (e.kind === "disarm" && a.mode !== "off") {
-        // The TV's own PIN pad checked the PIN against the hash it was given
+        // The TV (or Pablo Show through the TV) checked the PIN against the hash it was given
+        if (e.img) alarmSavePhoto(e.img, "disarmed on " + (e.where || "the TV"));
         const wasAlarm = !!a.alarmAt;
         alarmSet(a, "off", String(e.who || "TV"), "PIN on " + (e.where || "the TV")); changed = true;
         if (wasAlarm) alarmSend("✅ Alarm stopped — disarmed with the PIN on " + (e.where || "the TV") + " at " + fmtTime(Date.now()) + ".", null, null, true);
@@ -1852,8 +1853,10 @@ function alarmTv(b) {
         alarmSet(a, e.mode, String(e.who || "TV")); changed = true;
       } else if (e.kind === "badpin") {
         alarmLog(a, "Wrong PIN on " + (e.where || "the TV")); changed = true;
+        if (e.img) alarmSend("❌ Wrong PIN typed on " + (e.where || "the TV") + " · " + fmtTime(Date.now()), e.img, null, a.mode !== "off");
       } else if (e.kind === "quiet") {
         alarmLog(a, String(e.text || "").slice(0, 120)); changed = true;
+        if (e.img) alarmSavePhoto(e.img, "PIN while off");
         if (e.tell) alarmSend("ℹ️ " + String(e.text || "").slice(0, 300), null, null, false);
       }
     });
@@ -1878,6 +1881,16 @@ function alarmTv(b) {
   return json({ mode: a.mode, since: a.since || 0, exitUntil: a.exitUntil || 0, extend: a.extend || 0,
                 alarmAt: a.alarmAt || 0, pinSalt: a.pinSalt || "", pinHash: a.pinHash || "",
                 active: watching(), now: Date.now() });
+}
+
+/** Pablo Show's photo of whoever typed the right PIN → Google Drive (Doorbell folder → Alarm PINs). */
+function alarmSavePhoto(img, what) {
+  try {
+    if (typeof img !== "string" || img.length < 100 || img.length > 2e6) return;
+    const tz = Session.getScriptTimeZone();
+    const name = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd h.mm.ss a") + " — " + String(what).slice(0, 40) + ".jpg";
+    doorFolder(["Alarm PINs"]).createFile(Utilities.newBlob(Utilities.base64Decode(img), "image/jpeg", name));
+  } catch (err) { console.log("alarm photo: " + err); }
 }
 
 /** Called from setTick when a boy's "left for school" ticks. */
