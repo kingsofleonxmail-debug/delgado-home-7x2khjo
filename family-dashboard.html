@@ -2226,9 +2226,9 @@ function wlState(){
   const fx = { solid:0, breathe:2, chase:28, candle:88, rainbow:9 }[WL.fx] || 0;
   if(col.length > 1){
     if(WL.fx === "solid"){
-      // stripes of the team/holiday colors, 5 lights each
+      // stripes of the team/holiday colors, 12 lights each (the strip is 144 lights per meter)
       seg.fx = 0; seg.col = [col[0]]; seg.i = [];
-      for(let a = 0, k = 0; a < 150; a += 5, k++){ const c = col[k % col.length]; seg.i.push(a, a + 5, c.map(v => v.toString(16).padStart(2,"0")).join("")); }
+      for(let a = 0, k = 0; a < 300; a += 12, k++){ const c = col[k % col.length]; seg.i.push(a, a + 12, c.map(v => v.toString(16).padStart(2,"0")).join("")); }
     } else if(WL.fx === "chase"){ seg.fx = 65; seg.pal = 5; seg.sx = 150; seg.col = col.concat(col.length < 3 ? [col[0]] : []); }
     else { seg.fx = fx; seg.col = [col[0], col[1], col[2] || col[0]]; seg.pal = 3; }
   } else { seg.fx = fx; seg.col = [col[0], [0,0,0], [0,0,0]]; }
