@@ -36,11 +36,13 @@ while true; do
 	if [ -n "$SEEN" ]; then
 		for pair in $PEOPLE; do
 			WHO=${pair%%=*}
-			MAC=$(echo "${pair#*=}" | tr 'A-F' 'a-f')
-			[ -n "$WHO" ] && [ -n "$MAC" ] || continue
+			MACS=$(echo "${pair#*=}" | tr 'A-F,' 'a-f ')   # one or more, comma-separated (Fatboy and Fatboy-5G can differ)
+			[ -n "$WHO" ] && [ -n "$MACS" ] || continue
 			CUR=$(cat "$STATE/$WHO.state" 2>/dev/null)
 			SENT=$(cat "$STATE/$WHO.sent" 2>/dev/null || echo 0)
-			if echo "$SEEN" | grep -qx "$MAC"; then
+			HERE=""
+			for MAC in $MACS; do echo "$SEEN" | grep -qx "$MAC" && HERE=1; done
+			if [ -n "$HERE" ]; then
 				echo "$NOW" > "$STATE/$WHO.last"
 				if [ "$CUR" != "home" ] || [ $((NOW - SENT)) -ge "$REFRESH" ]; then
 					send "$WHO" true && { echo home > "$STATE/$WHO.state"; echo "$NOW" > "$STATE/$WHO.sent"; }
