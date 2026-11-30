@@ -343,6 +343,11 @@ function handleShelly(b) {
 
   if (op === "poll") {
     props.setProperty("shelly_seen", String(Date.now()));   // the TV is alive
+    // While someone has the dashboard open the TV waits here (up to 15 s) and gets a tap the moment it happens
+    if (b.wait && watching()) {
+      const until = Date.now() + 15000;
+      while (Date.now() < until && !props.getProperty("shelly_cmd") && !wledPending()) Utilities.sleep(400);
+    }
     // TV checks for a pending command; if the command is older than 2 min it's stale — drop it
     const cmd = props.getProperty("shelly_cmd");
     const cmdAt = Number(props.getProperty("shelly_cmd_at") || 0);

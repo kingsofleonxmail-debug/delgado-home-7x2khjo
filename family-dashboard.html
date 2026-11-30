@@ -2257,10 +2257,10 @@ function wlSend(){
         n++;
         const d = await api({ action:"wled", op:"status" }).catch(() => null);
         if(d && !d.pending){ clearInterval(wlPoll); applyWled(d); }
-        else if(n >= 15){ clearInterval(wlPoll); $("wlSay").textContent = "📺 The TV didn't answer. Is it on, with My TV Home 1.09 or newer?"; $("wlTag").textContent = "NO TV"; }
-      }, 3000);
+        else if(n >= 30){ clearInterval(wlPoll); $("wlSay").textContent = "📺 The TV didn't answer. Is it on, with My TV Home 1.09 or newer?"; $("wlTag").textContent = "NO TV"; }
+      }, 1500);
     } catch(e){ $("wlSay").textContent = "Can't reach the server"; }
-  }, 350);
+  }, 250);
 }
 function applyWled(d){
   if(!d) return;
