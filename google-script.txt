@@ -1804,10 +1804,33 @@ function handleAlarm(b) {
     if (op === "presence") {
       if (ALARM_PEOPLE.indexOf(who) < 0) return json({ ok: false, message: "Unknown person" });
       const home = b.home !== false && b.home !== "false";
+      const src = b.src === "wifi" ? "wifi" : "geo";
       const before = a.presence[who];
-      a.presence[who] = { home: home, ts: Date.now() };
-      let msg = who + (home ? " is home" : " left");
+      // Wi-Fi (the router sees the phone join or drop off Fatboy). A parent's phone dropping off Wi-Fi
+      // isn't trusted on its own (phones nap); their geofence decides leaving. Arriving counts right away.
+      a.geo = a.geo || {};
+      if (src === "geo") a.geo[who] = Date.now();
+      if (src === "wifi" && !home && ALARM_PARENTS.indexOf(who) >= 0 && Date.now() - (a.geo[who] || 0) < 7 * 86400000) {
+        a.wifi = a.wifi || {};
+        a.wifi[who] = { home: false, ts: Date.now() };
+        alarmWrite(a);
+        return json({ ok: true, message: who + " off Wi-Fi (the geofence decides)" });
+      }
+      if (src === "wifi" && before && before.home === home) {   // nothing new: just keep it fresh
+        before.ts = Date.now();
+        alarmWrite(a);
+        return json({ ok: true, message: who + (home ? " still home" : " still out") });
+      }
+      a.presence[who] = { home: home, ts: Date.now(), src: src };
+      let msg = who + (home ? " is home" : " left") + (src === "wifi" ? " (Wi-Fi)" : "");
       if (!before || before.home !== home) alarmLog(a, msg);
+      // Both boys just went out (Wi-Fi): one message with the front door
+      if (!home && ["Julien", "Vinny"].indexOf(who) >= 0 && (!before || before.home !== false) &&
+          ["Julien", "Vinny"].every(function (k) { return alarmAway(a, k); })) {
+        const d = alarmDoors(), front = d && (d.list || []).filter(function (x) { return /front/i.test(x.name); })[0];
+        alarmSend("🚶 Both boys are out · " + fmtTime(Date.now()) + "\n" + (!front || Date.now() - d.at > 15 * 60000
+          ? "Front door: no reading from the sensor" : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅"), null, null, false);
+      }
       // Both parents just left: arm if everyone's out, otherwise ask (the boys might be home)
       if (!home && ALARM_PARENTS.indexOf(who) >= 0 && ALARM_PARENTS.every(function (p) { return alarmAway(a, p); }) && a.mode !== "away") {
         if (["Julien", "Vinny"].every(function (k) { return alarmAway(a, k); })) {
