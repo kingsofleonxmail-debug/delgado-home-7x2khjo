@@ -201,6 +201,13 @@ body:not(.solo) .dock ~ .aicap,body:not(.solo) .dock ~ #ciSheet{bottom:calc(84px
 .panel{grid-column:span 12;background:linear-gradient(180deg, var(--panel2), var(--panel));border:1px solid var(--line);
   border-radius:var(--radius);padding:1.1rem 1.2rem;min-width:0;box-shadow:0 12px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.03)}
 @media(min-width:900px){ .s8{grid-column:span 8} .s4{grid-column:span 4} .s6{grid-column:span 6} }
+.wl-sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;justify-items:center;margin:.2rem 0 1rem}
+.wl-c{width:46px;height:46px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0;position:relative}
+.wl-c.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)}
+.wl-n{font-size:.6rem;color:var(--muted);text-align:center;margin-top:.25rem}
+.wl-fx{display:flex;flex-wrap:wrap;gap:.45rem;margin:.9rem 0}
+.wl-fx .btn{padding:.45rem .8rem;font-size:.75rem}.wl-fx .btn.on{border-color:var(--accent);color:var(--accent)}
+.wl-br{display:flex;align-items:center;gap:.7rem}.wl-br input{flex:1;accent-color:var(--accent)}
 .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:.9rem}
 .pt{font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .ps{font-size:.68rem;color:var(--muted);margin-top:.25rem}
@@ -911,6 +918,14 @@ body.scrolled .slimbar{transform:none;visibility:visible}
     </section>
       </div>
       <div class="view" data-view="lights">
+    <section class="panel">
+      <div class="ph"><div><div class="pt">💡 TV lights</div><div class="ps" id="wlNow">Pick a color</div></div><span class="tag" id="wlTag"></span></div>
+      <div class="wl-sw" id="wlSw"></div>
+      <div class="wl-br"><span>🔅</span><input type="range" id="wlBri" min="5" max="100" step="5" value="60" aria-label="Brightness"><span>🔆</span><b id="wlBriV" style="min-width:2.6rem;text-align:right;font-size:.8rem">60%</b></div>
+      <div class="wl-fx" id="wlFx"></div>
+      <button type="button" class="btn" id="wlOff" style="width:100%">⏻ Turn off</button>
+      <div class="ps" id="wlSay" style="margin-top:.6rem"></div>
+    </section>
     <section class="panel">
       <div class="ph"><div><div class="pt">🎄 Christmas lights</div><div class="ps">Shelly plug — tap the switch to toggle</div></div><span class="tag" id="lightsTag"></span></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:1.2rem;padding:1.2rem 0">
@@ -2193,6 +2208,76 @@ $("lightsBtn").addEventListener("click", shellyToggle);
 shellyStatus();
 setInterval(shellyStatus, 60000);
 
+// ===== TV lights (WLED strip behind the TV — relayed through the Google Script + TV, like the Christmas lights) =====
+const WL_COLORS = [
+  ["warm","Warm white",[[255,150,50]],"#ffd8a0"], ["cool","Cool white",[[255,255,255]],"#eef4ff"],
+  ["red","Red",[[255,0,0]],"#ef4444"], ["orange","Orange",[[255,80,0]],"#f97316"], ["green","Green",[[0,255,40]],"#22c55e"],
+  ["blue","Blue",[[0,70,255]],"#3b82f6"], ["purple","Purple",[[140,0,255]],"#8b5cf6"], ["pink","Pink",[[255,20,120]],"#ec4899"],
+  ["xmas","Christmas",[[255,0,0],[0,255,0],[255,255,255]],"conic-gradient(#ef4444 0 33%,#22c55e 0 66%,#fff 0)"],
+  ["jets","NY Jets",[[0,170,60],[255,255,255]],"conic-gradient(#125740 0 50%,#fff 0)"]
+];
+const WL_FX = [["solid","Solid"],["breathe","Breathe"],["chase","Chase"],["candle","Candle"],["rainbow","Rainbow"]];
+const WL = Object.assign({ c:"warm", fx:"solid", bri:60, on:true }, store.get("fd-wled") || {});
+let wlTimer = null, wlPoll = null;
+function wlState(){
+  if(!WL.on) return { on:false };
+  const col = (WL_COLORS.find(x => x[0] === WL.c) || WL_COLORS[0])[2];
+  const seg = { id:0, pal:0, sx:128, ix:128 };
+  const fx = { solid:0, breathe:2, chase:28, candle:88, rainbow:9 }[WL.fx] || 0;
+  if(col.length > 1){
+    if(WL.fx === "solid"){
+      // stripes of the team/holiday colors, 5 lights each
+      seg.fx = 0; seg.col = [col[0]]; seg.i = [];
+      for(let a = 0, k = 0; a < 150; a += 5, k++){ const c = col[k % col.length]; seg.i.push(a, a + 5, c.map(v => v.toString(16).padStart(2,"0")).join("")); }
+    } else if(WL.fx === "chase"){ seg.fx = 65; seg.pal = 5; seg.sx = 150; seg.col = col.concat(col.length < 3 ? [col[0]] : []); }
+    else { seg.fx = fx; seg.col = [col[0], col[1], col[2] || col[0]]; seg.pal = 3; }
+  } else { seg.fx = fx; seg.col = [col[0], [0,0,0], [0,0,0]]; }
+  return { on:true, bri:Math.round(WL.bri * 255 / 100), seg:[seg] };
+}
+function wlLabel(){
+  if(!WL.on) return "Off";
+  const c = WL_COLORS.find(x => x[0] === WL.c), f = WL_FX.find(x => x[0] === WL.fx);
+  return (c ? c[1] : "") + " · " + WL.bri + "%" + (WL.fx !== "solid" && f ? " · " + f[1] : "");
+}
+function renderWled(){
+  $("wlSw").innerHTML = WL_COLORS.map(x => `<div><button type="button" class="wl-c${WL.on && WL.c === x[0] ? " on" : ""}" data-wc="${x[0]}" aria-label="${x[1]}" style="background:${x[3]}"></button><div class="wl-n">${x[1]}</div></div>`).join("");
+  $("wlFx").innerHTML = WL_FX.map(x => `<button type="button" class="btn${WL.fx === x[0] ? " on" : ""}" data-wf="${x[0]}">${x[1]}</button>`).join("");
+  $("wlBri").value = WL.bri; $("wlBriV").textContent = WL.bri + "%";
+}
+function wlSend(){
+  store.set("fd-wled", WL); renderWled();
+  clearTimeout(wlTimer);
+  wlTimer = setTimeout(async () => {
+    $("wlSay").textContent = "Sending to the TV…"; $("wlTag").textContent = "…"; $("wlTag").className = "tag";
+    try {
+      const r = await api({ action:"wled", op:"set", state:wlState(), label:wlLabel() });
+      if(!r || !r.ok){ $("wlSay").textContent = (r && r.message) || "Update the Google script first (it doesn't know the TV lights yet)."; return; }
+      clearInterval(wlPoll); let n = 0;
+      wlPoll = setInterval(async () => {
+        n++;
+        const d = await api({ action:"wled", op:"status" }).catch(() => null);
+        if(d && !d.pending){ clearInterval(wlPoll); applyWled(d); }
+        else if(n >= 15){ clearInterval(wlPoll); $("wlSay").textContent = "📺 The TV didn't answer. Is it on, with My TV Home 1.09 or newer?"; $("wlTag").textContent = "NO TV"; }
+      }, 3000);
+    } catch(e){ $("wlSay").textContent = "Can't reach the server"; }
+  }, 350);
+}
+function applyWled(d){
+  if(!d) return;
+  const tag = $("wlTag");
+  if(d.error){ $("wlSay").textContent = "⚠️ " + d.error; tag.textContent = "LIGHTS?"; tag.className = "tag"; }
+  else if(d.pending){ $("wlSay").textContent = "Sending to the TV…"; tag.textContent = "…"; tag.className = "tag"; }
+  else { $("wlSay").textContent = d.now ? "✓ Set " + new Date(d.now.at).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }) : ""; tag.textContent = d.now && d.now.state && d.now.state.on === false ? "OFF" : d.now ? "ON" : ""; tag.className = d.now && d.now.state && d.now.state.on !== false ? "tag good" : "tag"; }
+  $("wlNow").textContent = d.now ? d.now.label : "Pick a color";
+}
+async function wledStatus(){ try { applyWled(await api({ action:"wled", op:"status" })); } catch(e){} }
+$("wlSw").addEventListener("click", e => { const b = e.target.closest("[data-wc]"); if(!b) return; WL.c = b.dataset.wc; WL.on = true; wlSend(); });
+$("wlFx").addEventListener("click", e => { const b = e.target.closest("[data-wf]"); if(!b) return; WL.fx = b.dataset.wf; WL.on = true; wlSend(); });
+$("wlBri").addEventListener("input", () => { $("wlBriV").textContent = $("wlBri").value + "%"; });
+$("wlBri").addEventListener("change", () => { WL.bri = Number($("wlBri").value); WL.on = true; wlSend(); });
+$("wlOff").addEventListener("click", () => { WL.on = false; wlSend(); });
+renderWled();
+
 async function pullCalendar(){
   if(!CONFIG.syncUrl) return;
   try{
@@ -2249,7 +2334,7 @@ const SECTIONS = [
   ["weather","🌤️","Weekend & weather","Weather"],
   ["door","🚪","Front door","Door"],
   ["alarm","🛡️","Home alarm","Alarm"],
-  ["lights","🎄","Christmas lights","Lights"],
+  ["lights","💡","Lights","Lights"],
   ["countdown","⭐","Countdowns","Countdown"]
 ];
 const txt = sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : ""; };
@@ -2353,7 +2438,7 @@ function showSection(id, opts = {}){
   if(id === "pets" || id === "nap") renderLogs();
   if(id === "door"){ renderDoor(); pullVisitors(); pullCam(); pullStatus(); }
   else if(window.HOUSE && HOUSE.liveOn) stopLive();
-  if(id === "lights") shellyStatus();
+  if(id === "lights"){ shellyStatus(); wledStatus(); }
   if(id === "alarm") pullAlarm();
   if(!opts.keepScroll) $("stage").scrollTop = 0;
   if(isPhone() && opts.open){

@@ -90,6 +90,7 @@ function doPost(e) {
   }
   if (body.action === "doorbell") return handleDoorbell(body);   // before the log ops: it uses "op" too
   if (body.action === "shelly") return handleShelly(body);       // before the log ops: it uses "op" too
+  if (body.action === "wled") return handleWled(body);           // TV lights (WLED strip), relayed by the TV
   if (body.action === "house") return handleHouse(body);         // cameras + Pablo relay (uses "op" too)
   if (body.action === "alarm") return handleAlarm(body);         // home alarm (uses "op" too)
   if (body.op && String(body.op).indexOf("shop") === 0) return handleShopOp(body);
@@ -345,16 +346,67 @@ function handleShelly(b) {
     // TV checks for a pending command; if the command is older than 2 min it's stale — drop it
     const cmd = props.getProperty("shelly_cmd");
     const cmdAt = Number(props.getProperty("shelly_cmd_at") || 0);
+    const out = { active: watching() };
+    const w = wledPending();
+    if (w) { out.wled = w; out.active = true; }
     if (cmd && Date.now() - cmdAt < 120000) {
-      return json({ cmd: cmd === "true", active: true });   // tell TV to switch on (true) or off (false)
+      out.cmd = cmd === "true"; out.active = true;          // tell TV to switch on (true) or off (false)
+      return json(out);
     }
     // No pending command (or stale) — clean up
     if (cmd) { props.deleteProperty("shelly_cmd"); props.deleteProperty("shelly_cmd_at"); }
-    return json({ active: watching() });
+    return json(out);
   }
 
   // Default: return the last-known status (op:"status" or anything else)
   return json(readShelly());
+}
+
+// ---------- TV lights (WLED strip behind the TV) ----------
+// Same relay as the Christmas lights: the dashboard leaves the wanted state here, the TV picks it up on its
+// next check-in (every 5 s while a dashboard is open), sends it to the strip, and reports back.
+//   op:"set"    — dashboard: { state: <WLED JSON>, label: "Jets · 60%" }
+//   op:"status" — dashboard: what the strip is showing now
+//   op:"report" — TV: { id, ok, error }
+function handleWled(b) {
+  const props = PropertiesService.getScriptProperties();
+  const op = String(b.op || "status");
+  if (op === "set") {
+    markWatch();
+    const st = b.state;
+    if (!st || typeof st !== "object" || JSON.stringify(st).length > 1500) return json({ ok: false, message: "Bad state" });
+    const id = Utilities.getUuid().slice(0, 8);
+    props.setProperty("wled_cmd", JSON.stringify({ id: id, state: st, label: String(b.label || "").slice(0, 60), at: Date.now() }));
+    props.deleteProperty("wled_err");
+    return json({ ok: true, id: id });
+  }
+  if (op === "report") {
+    props.setProperty("wled_seen", String(Date.now()));
+    const cmd = JSON.parse(props.getProperty("wled_cmd") || "null");
+    if (cmd && cmd.id === b.id) {
+      if (b.ok) {
+        props.setProperty("wled_now", JSON.stringify({ label: cmd.label, state: cmd.state, at: Date.now() }));
+        props.deleteProperty("wled_err");
+      } else props.setProperty("wled_err", String(b.error || "The TV couldn't reach the lights").slice(0, 160));
+      props.deleteProperty("wled_cmd");
+    }
+    return json({ ok: true });
+  }
+  markWatch();
+  return json(readWled());
+}
+
+function wledPending() {
+  const cmd = JSON.parse(PropertiesService.getScriptProperties().getProperty("wled_cmd") || "null");
+  return cmd && Date.now() - cmd.at < 120000 ? { id: cmd.id, state: cmd.state } : null;
+}
+
+function readWled() {
+  const props = PropertiesService.getScriptProperties();
+  const cmd = JSON.parse(props.getProperty("wled_cmd") || "null");
+  return { now: JSON.parse(props.getProperty("wled_now") || "null"),
+           pending: !!cmd && Date.now() - cmd.at < 120000, id: cmd ? cmd.id : "",
+           error: props.getProperty("wled_err") || "", seen: Number(props.getProperty("wled_seen") || 0) };
 }
 
 function readShelly() {
