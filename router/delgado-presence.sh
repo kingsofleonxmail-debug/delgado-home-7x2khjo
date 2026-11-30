@@ -25,13 +25,22 @@ send() {   # send <who> <true|false>
 	esac
 }
 
+# Phones connected to the Wi-Fi right now (Qualcomm routers like the Flint 3 answer to wlanconfig;
+# others to iw station dump)
+stations() {
+	for i in $(ls /sys/class/net | grep -E '^(wlan|ath)'); do
+		if command -v wlanconfig >/dev/null 2>&1; then
+			wlanconfig "$i" list sta 2>/dev/null | awk 'tolower($1) ~ /^([0-9a-f][0-9a-f]:){5}[0-9a-f][0-9a-f]$/ {print tolower($1)}'
+		fi
+		iw dev "$i" station dump 2>/dev/null | awk '/^Station/{print tolower($2)}'
+	done | sort -u
+}
+
 START=$(date +%s)
 log "started"
 while true; do
 	NOW=$(date +%s)
-	SEEN=$(for i in $(iw dev 2>/dev/null | awk '/Interface/{print $2}'); do
-		iw dev "$i" station dump 2>/dev/null | awk '/^Station/{print tolower($2)}'
-	done)
+	SEEN=$(stations)
 	# No one at all on the Wi-Fi means the radios are restarting: don't call everybody gone
 	if [ -n "$SEEN" ]; then
 		for pair in $PEOPLE; do

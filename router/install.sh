@@ -41,7 +41,7 @@ done
 /etc/init.d/delgado-presence restart 2>/dev/null || /etc/init.d/delgado-presence start
 sleep 25
 echo "---- phones on the Wi-Fi right now ----"
-for i in $(iw dev | awk '/Interface/{print $2}'); do iw dev "$i" station dump | awk '/^Station/{print tolower($2)}'; done | sort
+for i in $(ls /sys/class/net | grep -E '^(wlan|ath)'); do wlanconfig "$i" list sta 2>/dev/null | awk 'tolower($1) ~ /^([0-9a-f][0-9a-f]:){5}[0-9a-f][0-9a-f]$/ {print tolower($1)}'; iw dev "$i" station dump 2>/dev/null | awk '/^Station/{print tolower($2)}'; done | sort -u
 echo "---- what it told the family script ----"
 logread -e delgado-presence | tail -n 8
 echo "Installed. Check later with:  logread -e delgado-presence"
