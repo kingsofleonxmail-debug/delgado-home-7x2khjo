@@ -194,6 +194,9 @@ class SettingsActivity : Activity() {
             }
         }, lp(top = 10))
         roomCard.addView(roomStatus, lp(top = 8))
+        roomCard.addView(button("📍 Teach the house the rooms") {
+            startActivity(Intent(this, RoomWalkActivity::class.java))
+        }, lp(top = 10))
         updateRoomStatus()
         RoomBeaconService.start(this)
 

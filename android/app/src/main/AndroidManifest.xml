@@ -58,6 +58,12 @@
         </activity>
 
         <activity
+            android:name=".RoomWalkActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:label="Teach the rooms" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="Settings" />
