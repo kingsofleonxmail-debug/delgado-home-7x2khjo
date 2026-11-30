@@ -30,7 +30,7 @@ send() {   # send <who> <true|false>
 stations() {
 	for i in $(ls /sys/class/net | grep -E '^(wlan|ath)'); do
 		if command -v wlanconfig >/dev/null 2>&1; then
-			wlanconfig "$i" list sta 2>/dev/null | awk 'tolower($1) ~ /^([0-9a-f][0-9a-f]:){5}[0-9a-f][0-9a-f]$/ {print tolower($1)}'
+			wlanconfig "$i" list sta 2>/dev/null | awk 'length($1) == 17 && $1 ~ /^[0-9a-fA-F:]+$/ {print tolower($1)}'
 		fi
 		iw dev "$i" station dump 2>/dev/null | awk '/^Station/{print tolower($2)}'
 	done | sort -u
