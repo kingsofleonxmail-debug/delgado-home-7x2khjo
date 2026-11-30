@@ -1818,10 +1818,18 @@ function handleAlarm(b) {
       }
       if (src === "wifi" && before && before.home === home) {   // nothing new: just keep it fresh
         before.ts = Date.now();
+        if (!before.since) before.since = Date.now();
         alarmWrite(a);
         return json({ ok: true, message: who + (home ? " still home" : " still out") });
       }
-      a.presence[who] = { home: home, ts: Date.now(), src: src };
+      // Wi-Fi notices a departure 15 minutes late, so "left" is dated back
+      a.presence[who] = { home: home, ts: Date.now(), src: src,
+                          since: before && before.home === home && before.since ? before.since : Date.now() - (src === "wifi" && !home ? 15 * 60000 : 0) };
+      // Mom getting home late (10 PM – 1 AM): a quiet note
+      if (who === "Mom" && home && before && before.home === false) {
+        const h = Number(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "H"));
+        if (h >= 22 || h < 1) alarmSend("🏠 Mom is home · " + fmtTime(Date.now()), null, null, false);
+      }
       let msg = who + (home ? " is home" : " left") + (src === "wifi" ? " (Wi-Fi)" : "");
       if (!before || before.home !== home) alarmLog(a, msg);
       // Both boys just went out (Wi-Fi): one message with the front door
@@ -1891,6 +1899,14 @@ function alarmTv(b) {
         alarmLog(a, String(e.text || "").slice(0, 120)); changed = true;
         if (e.img) alarmSavePhoto(e.img, "PIN while off");
         if (e.tell) alarmSend("ℹ️ " + String(e.text || "").slice(0, 300), null, null, false);
+      }
+    });
+    // A boy out for more than 4 hours: one note per outing
+    ["Julien", "Vinny"].forEach(function (k) {
+      const p = a.presence[k];
+      if (p && p.home === false && p.since && !p.told4h && alarmAway(a, k) && Date.now() - p.since > 4 * 3600000) {
+        p.told4h = true; changed = true;
+        alarmSend("⏰ " + k + " has been out for over 4 hours (left around " + fmtTime(p.since) + ").", null, null, false);
       }
     });
     // Vinny's school-time arm: at 8:30, disarm if someone's home, otherwise stay armed
