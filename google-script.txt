@@ -59,6 +59,7 @@ function doGet(e) {
   // One-tap camera alert switches from the buttons on each Telegram camera alert (secret link, no family code)
   const q = (e && e.parameter) || {};
   if (q.alarm && q.t && q.t === alarmToken()) return alarmLink(q);
+  if (q.b && q.b === tagToken()) return alarmLink({ alarm: "basement" });   // the basement NFC sticker
   if (q.cam && q.t && q.t === camToken()) {
     const mode = String(q.cam);
     camSet(mode === "mute1h" ? "mute1h" : mode === "on" ? "on" : "off");
@@ -1736,13 +1737,30 @@ function alarmSend(text, img, buttons, loud) {
  * basement door. The link can only arm, never disarm.
  */
 function sendBasementTagLink() {
-  const url = ScriptApp.getService().getUrl() + "?t=" + alarmToken() + "&alarm=basement";
+  const url = webAppUrl() + "?b=" + tagToken();
   alarmSend("🏷️ Write this link on the basement NFC sticker (NFC Tools → Write → URL):\n" + url, null, null, false);
   Logger.log(url);
 }
 
+/** The published web app address (the one the dashboard uses). Run from the editor, getUrl() can give a test address. */
+function webAppUrl() {
+  const set = (SETTINGS.getProperty("WEB_APP_URL") || "").trim();
+  if (set) return set;
+  const u = ScriptApp.getService().getUrl() || "";
+  return /\/exec$/.test(u) ? u
+    : "https://script.google.com/macros/s/AKfycby118t5CTyEQ6ycZvP72iZ0ashKqUJBekYhaJO0GrWB-53WgSK0Gj4n6MSppyMe3fGs3Q/exec";
+}
+
+/** A short secret for the NFC sticker (short links fit on small stickers). It can only arm the basement door. */
+function tagToken() {
+  const props = PropertiesService.getScriptProperties();
+  let t = props.getProperty("tag_token");
+  if (!t) { t = Utilities.getUuid().replace(/-/g, "").slice(0, 10); props.setProperty("tag_token", t); }
+  return t;
+}
+
 function alarmArmButtons() {
-  const base = ScriptApp.getService().getUrl() + "?t=" + alarmToken() + "&alarm=";
+  const base = webAppUrl() + "?t=" + alarmToken() + "&alarm=";
   return [[{ text: "🛡️ Arm Away", url: base + "away" }, { text: "🏠 Arm Home", url: base + "home" }]];
 }
 
