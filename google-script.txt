@@ -1730,6 +1730,17 @@ function alarmSend(text, img, buttons, loud) {
     } catch (err) {}
   });
 }
+/**
+ * Run this once from the Apps Script editor: it sends you (Telegram) the link to write on the basement
+ * NFC sticker. Any phone (iPhone or Android, no app needed) that taps the sticker opens it and arms the
+ * basement door. The link can only arm, never disarm.
+ */
+function sendBasementTagLink() {
+  const url = ScriptApp.getService().getUrl() + "?t=" + alarmToken() + "&alarm=basement";
+  alarmSend("🏷️ Write this link on the basement NFC sticker (NFC Tools → Write → URL):\n" + url, null, null, false);
+  Logger.log(url);
+}
+
 function alarmArmButtons() {
   const base = ScriptApp.getService().getUrl() + "?t=" + alarmToken() + "&alarm=";
   return [[{ text: "🛡️ Arm Away", url: base + "away" }, { text: "🏠 Arm Home", url: base + "home" }]];
@@ -1977,14 +1988,19 @@ function alarmSchoolLeft(k, date) {
 
 /** Telegram's "Arm" buttons land here (secret link; arming only — disarming always takes the PIN). */
 function alarmLink(q) {
-  const mode = q.alarm === "home" ? "home" : "away";
+  const mode = q.alarm === "home" ? "home" : q.alarm === "basement" ? "basement" : "away";
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   let msg;
   try {
     const a = alarmRead();
     if (a.mode === mode) msg = "The alarm is already " + alarmModeName(mode) + ".";
-    else { alarmSet(a, mode, "Telegram"); alarmWrite(a); msg = alarmModeName(mode) + " — the doors are watched in 60 seconds."; }
+    else if (mode === "basement" && a.mode !== "off") msg = "The alarm is already on (" + alarmModeName(a.mode) + ") — nothing changed.";
+    else {
+      alarmSet(a, mode, mode === "basement" ? "basement tag" : "Telegram"); alarmWrite(a);
+      msg = mode === "basement" ? "Basement door armed. Coming back in? Type the PIN on Pablo or the dashboard within 1 minute."
+        : alarmModeName(mode) + " — the doors are watched in 60 seconds.";
+    }
   } finally { lock.releaseLock(); }
   return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<div style="font:18px system-ui;background:#080D1B;color:#E8EEFB;padding:40px 24px;min-height:100vh">' +
