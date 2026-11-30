@@ -174,6 +174,7 @@ class GeofenceReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (Prefs.workTracking(context) || Prefs.homePresence(context)) Geofences.start(context)
+        RoomBeaconService.start(context)
         DashboardWidget.requestRefresh(context)
     }
 }

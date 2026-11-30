@@ -40,6 +40,10 @@ object Prefs {
     fun lastPresence(ctx: Context): String = p(ctx).getString("presence-last", "") ?: ""
     fun setLastPresence(ctx: Context, v: String) = p(ctx).edit().putString("presence-last", v).apply()
 
+    /** Room tracking at home: this phone broadcasts a small Bluetooth signal (RoomBeaconService). */
+    fun roomTracking(ctx: Context): Boolean = p(ctx).getBoolean("room-tracking", false)
+    fun setRoomTracking(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("room-tracking", v).apply()
+
     fun lastWidgetJson(ctx: Context): String? = p(ctx).getString("widget-json", null)
     fun setLastWidgetJson(ctx: Context, v: String) = p(ctx).edit().putString("widget-json", v).apply()
 }

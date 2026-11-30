@@ -45,6 +45,7 @@ class SettingsActivity : Activity() {
     private lateinit var placeStatus: TextView
     private lateinit var ciStatus: TextView
     private lateinit var homeStatus: TextView
+    private lateinit var roomStatus: TextView
     private var pendingCheckIn: EditText? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -174,6 +175,28 @@ class SettingsActivity : Activity() {
         homeCard.addView(homeStatus, lp(top = 8))
         updateHomeStatus()
 
+        // ----- Room tracking at home (Bluetooth) -----
+        val roomCard = card(col)
+        roomCard.addView(label("ROOM TRACKING AT HOME"))
+        roomCard.addView(small("This phone sends a tiny Bluetooth \"this is ${Prefs.owner(this)}\" signal. The listeners in the house " +
+            "hear it, and the TV shows which room you're in. Nothing leaves the house; it can't be connected to."))
+        roomStatus = small("")
+        roomCard.addView(Switch(this).apply {
+            text = "Let the house know which room I'm in"
+            setTextColor(cText)
+            isChecked = Prefs.roomTracking(this@SettingsActivity)
+            setOnCheckedChangeListener { _, on ->
+                Prefs.setRoomTracking(this@SettingsActivity, on)
+                if (!on) { RoomBeaconService.stop(this@SettingsActivity); roomStatus.postDelayed({ updateRoomStatus() }, 500) }
+                else if (!RoomBeaconService.hasPermission(this@SettingsActivity) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                    requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE), 7)
+                else { RoomBeaconService.start(this@SettingsActivity); roomStatus.postDelayed({ updateRoomStatus() }, 1500) }
+            }
+        }, lp(top = 10))
+        roomCard.addView(roomStatus, lp(top = 8))
+        updateRoomStatus()
+        RoomBeaconService.start(this)
+
         // ----- Check in (Dad and Mom) -----
         val ciCard = card(col)
         ciCard.addView(label("CHECK IN"))
@@ -202,6 +225,11 @@ class SettingsActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7) {
+            RoomBeaconService.start(this)
+            roomStatus.postDelayed({ updateRoomStatus() }, 1500)
+            return
+        }
         if (requestCode == 5) {
             val note = pendingCheckIn; pendingCheckIn = null
             if (Geofences.hasFine(this) && note != null) checkIn(note) else ciStatus.text = "Location wasn't allowed, so the check-in wasn't sent."
@@ -220,6 +248,15 @@ class SettingsActivity : Activity() {
             if (perm) "✓ Location all the time" else "✗ Location \"all the time\" needed",
             "Last told the alarm: " + Prefs.lastPresence(this).ifEmpty { "nothing yet" }
         ).joinToString("\n")
+    }
+
+    private fun updateRoomStatus() {
+        if (!::roomStatus.isInitialized) return
+        roomStatus.text = when {
+            !Prefs.roomTracking(this) -> "Off."
+            !RoomBeaconService.hasPermission(this) -> "✗ Allow \"Nearby devices\" for this app to turn it on."
+            else -> "Room tracking: " + RoomBeaconService.status
+        }
     }
 
     private fun refreshWorkVisibility() {
