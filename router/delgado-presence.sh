@@ -15,9 +15,10 @@ mkdir -p "$STATE"
 
 log() { logger -t delgado-presence "$*"; }
 
-send() {   # send <who> <true|false>
+send() {   # send <who> <true|false> [back]
+	BACK=""; [ -n "$3" ] && BACK=',"back":true'
 	r=$(curl -sL -m 25 -H 'Content-Type: application/json' \
-		-d "{\"key\":\"$KEY\",\"action\":\"alarm\",\"op\":\"presence\",\"who\":\"$1\",\"home\":$2,\"src\":\"wifi\"}" \
+		-d "{\"key\":\"$KEY\",\"action\":\"alarm\",\"op\":\"presence\",\"who\":\"$1\",\"home\":$2,\"src\":\"wifi\"$BACK}" \
 		"$URL" 2>/dev/null)
 	case "$r" in
 		*'"ok":true'*) log "$1 home=$2: $r"; return 0 ;;
@@ -52,8 +53,12 @@ while true; do
 			HERE=""
 			for MAC in $MACS; do echo "$SEEN" | grep -qx "$MAC" && HERE=1; done
 			if [ -n "$HERE" ]; then
+				LAST=$(cat "$STATE/$WHO.last" 2>/dev/null || echo "$NOW")
 				echo "$NOW" > "$STATE/$WHO.last"
-				if [ "$CUR" != "home" ] || [ $((NOW - SENT)) -ge "$REFRESH" ]; then
+				if [ "$CUR" = "home" ] && [ $((NOW - LAST)) -ge "${BACK_AFTER:-120}" ]; then
+					# gone a couple of minutes but not long enough to count as "left": tell it they're back
+					send "$WHO" true back && echo "$NOW" > "$STATE/$WHO.sent"
+				elif [ "$CUR" != "home" ] || [ $((NOW - SENT)) -ge "$REFRESH" ]; then
 					send "$WHO" true && { echo home > "$STATE/$WHO.state"; echo "$NOW" > "$STATE/$WHO.sent"; }
 				fi
 			else

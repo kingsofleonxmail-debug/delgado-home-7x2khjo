@@ -1821,6 +1821,11 @@ function handleAlarm(b) {
       // isn't trusted on its own (phones nap); their geofence decides leaving. Arriving counts right away.
       a.geo = a.geo || {};
       if (src === "geo") a.geo[who] = Date.now();
+      // Julien coming back while only the basement door is armed (he armed it with the tag): disarm
+      const backHome = home && (b.back === true || !before || before.home === false);
+      if (who === "Julien" && backHome && a.mode === "basement") {
+        alarmSet(a, "off", "Julien", "Julien's phone is back on the Wi-Fi");
+      }
       if (src === "wifi" && !home && ALARM_PARENTS.indexOf(who) >= 0 && Date.now() - (a.geo[who] || 0) < 7 * 86400000) {
         a.wifi = a.wifi || {};
         a.wifi[who] = { home: false, ts: Date.now() };
@@ -1828,6 +1833,7 @@ function handleAlarm(b) {
         return json({ ok: true, message: who + " off Wi-Fi (the geofence decides)" });
       }
       if (src === "wifi" && before && before.home === home) {   // nothing new: just keep it fresh
+        if (backHome && who === "Julien") alarmLog(a, "Julien back on the Wi-Fi");
         before.ts = Date.now();
         if (!before.since) before.since = Date.now();
         alarmWrite(a);
@@ -1998,7 +2004,7 @@ function alarmLink(q) {
     else if (mode === "basement" && a.mode !== "off") msg = "The alarm is already on (" + alarmModeName(a.mode) + ") — nothing changed.";
     else {
       alarmSet(a, mode, mode === "basement" ? "basement tag" : "Telegram"); alarmWrite(a);
-      msg = mode === "basement" ? "Basement door armed. Coming back in? Type the PIN on Pablo or the dashboard within 1 minute."
+      msg = mode === "basement" ? "Basement door armed. It disarms when your phone is back on the Wi-Fi; otherwise type the PIN on Pablo or the dashboard within 90 seconds."
         : alarmModeName(mode) + " — the doors are watched in 60 seconds.";
     }
   } finally { lock.releaseLock(); }
