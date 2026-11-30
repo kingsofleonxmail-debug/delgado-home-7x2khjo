@@ -1839,6 +1839,13 @@ function handleAlarm(b) {
         alarmSend("🚶 Both boys are out · " + fmtTime(Date.now()) + "\n" + (!front || Date.now() - d.at > 15 * 60000
           ? "Front door: no reading from the sensor" : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅"), null, null, false);
       }
+      // The last boy just left while both parents are already out: arm
+      if (!home && ["Julien", "Vinny"].indexOf(who) >= 0 && a.mode === "off" &&
+          ALARM_PEOPLE.every(function (p) { return alarmAway(a, p); })) {
+        alarmSet(a, "away", "", "everyone left");
+        alarmSend("🛡️ Everyone's out — the alarm armed itself (Away) at " + fmtTime(Date.now()) + ".", null, null, false);
+        msg += " · armed Away";
+      }
       // Both parents just left: arm if everyone's out, otherwise ask (the boys might be home)
       if (!home && ALARM_PARENTS.indexOf(who) >= 0 && ALARM_PARENTS.every(function (p) { return alarmAway(a, p); }) && a.mode !== "away") {
         if (["Julien", "Vinny"].every(function (k) { return alarmAway(a, k); })) {
