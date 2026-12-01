@@ -12,7 +12,7 @@
  */
 (function (root) {
   var DOORS = {   // where each door sits on the walls: [x1, y1, x2, y2] of the door, and its dot
-    "side porch": [265, 158, 295, 158], "slider": [275, 378, 320, 378], "front": [110, 578, 150, 578], "basement": [420, 175, 420, 215]
+    "slider": [265, 158, 295, 158], "side porch": [275, 378, 320, 378], "front": [110, 578, 150, 578], "basement": [420, 175, 420, 215]
   };
   var CAMS = {    // [x, y, rotation, label anchor x, y, text-anchor]
     "Back Cam":  [300, 102, -90, 300, 86, "middle"],
@@ -71,7 +71,7 @@
     // ---- floors ----
     o.push('<text x="200" y="88" class="lab" font-size="13" text-anchor="middle">FIRST FLOOR</text>');
     o.push('<rect x="60" y="102" width="280" height="56" fill="none" stroke="#2a8a55" stroke-dasharray="3 4"/>');
-    o.push('<text x="200" y="135" class="sm" font-size="11" text-anchor="middle">SIDE PORCH</text>');
+    o.push('<text x="200" y="135" class="sm" font-size="11" text-anchor="middle">BACK PORCH</text>');
     o.push('<path d="M60 578V630H340V378H260V578Z" fill="none" stroke="#2a8a55" stroke-dasharray="3 4"/>');
     o.push('<text x="170" y="612" class="sm" font-size="11" text-anchor="middle">FRONT PORCH</text>');
     o.push('<text x="300" y="480" class="sm" font-size="10" text-anchor="middle" transform="rotate(90 300 480)">FRONT PORCH</text>');
