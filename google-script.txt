@@ -1263,6 +1263,7 @@ function handleDoorbell(b) {
   if (b.op === "ring") return json(doorRing(b));
   // Outdoor cameras (via the TV): person alerts to Telegram, with an easy on / mute / off switch
   if (b.op === "camera") return json(cameraAlert(b));
+  if (b.op === "camerasaid") return json(cameraSaid(b));
   if (b.op === "camstate") return json(camState());
   if (b.op === "camset") { camSet(String(b.mode || "")); return json(camState()); }
   return json({ error: "bad op" });
@@ -1577,7 +1578,7 @@ function cameraAlert(b) {
   if (typeof b.img === "string" && b.img.length > 100 && b.img.length < 2e6) {
     try { blob = Utilities.newBlob(Utilities.base64Decode(b.img), "image/jpeg", "camera.jpg"); } catch (err) {}
   }
-  const out = [];
+  const out = [], msgs = [];
   TELEGRAM_CHAT_ID.split(",").map(function (c) { return c.trim(); }).filter(Boolean).forEach(function (chat) {
     try {
       const r = blob
@@ -1586,6 +1587,9 @@ function cameraAlert(b) {
         : UrlFetchApp.fetch("https://api.telegram.org/bot" + TELEGRAM_TOKEN + "/sendMessage",
             { method: "post", payload: { chat_id: chat, text: caption, reply_markup: buttons }, muteHttpExceptions: true });
       out.push(r.getResponseCode() === 200 ? "sent" : r.getResponseCode() + " " + r.getContentText().slice(0, 100));
+      if (r.getResponseCode() === 200) {
+        try { msgs.push({ chat: chat, id: JSON.parse(r.getContentText()).result.message_id, photo: !!blob }); } catch (err) {}
+      }
     } catch (err) { out.push(String(err).slice(0, 80)); }
   });
   try {
@@ -1594,7 +1598,33 @@ function cameraAlert(b) {
     log.unshift(fmtTime(now) + " | camera " + name + " | " + out.join(" ; "));
     props.setProperty("alert-log", JSON.stringify(log.slice(0, 15)));
   } catch (err) {}
-  return { ok: out.indexOf("sent") >= 0, sent: out };
+  // Sent right away; Pablo's line is added to the same message when the TV has it (op "camerasaid")
+  let pend = "";
+  if (msgs.length) {
+    pend = Utilities.getUuid().slice(0, 12);
+    CacheService.getScriptCache().put("camsaid_" + pend, JSON.stringify({ msgs: msgs, caption: caption, buttons: buttons }), 600);
+  }
+  return { ok: out.indexOf("sent") >= 0, sent: out, pend: pend };
+}
+
+/** Pablo's look at the picture arrives after the alert: add "Pablo says: …" to the message already sent. */
+function cameraSaid(b) {
+  const said = typeof b.said === "string" ? b.said.trim().replace(/^["“]+|["”]+$/g, "").slice(0, 200) : "";
+  const key = "camsaid_" + String(b.pend || "").replace(/[^\w-]/g, "").slice(0, 12);
+  const raw = CacheService.getScriptCache().get(key);
+  if (!said || !raw || !TELEGRAM_TOKEN) return { ok: false };
+  const p = JSON.parse(raw), caption = p.caption + "\nPablo says: “" + said + "”";
+  p.msgs.forEach(function (m) {
+    try {
+      UrlFetchApp.fetch("https://api.telegram.org/bot" + TELEGRAM_TOKEN + (m.photo ? "/editMessageCaption" : "/editMessageText"), {
+        method: "post", muteHttpExceptions: true,
+        payload: m.photo ? { chat_id: m.chat, message_id: m.id, caption: caption, reply_markup: p.buttons }
+                         : { chat_id: m.chat, message_id: m.id, text: caption, reply_markup: p.buttons }
+      });
+    } catch (err) {}
+  });
+  CacheService.getScriptCache().remove(key);
+  return { ok: true };
 }
 
 
