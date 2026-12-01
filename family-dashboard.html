@@ -201,6 +201,10 @@ body:not(.solo) .dock ~ .aicap,body:not(.solo) .dock ~ #ciSheet{bottom:calc(84px
 .panel{grid-column:span 12;background:linear-gradient(180deg, var(--panel2), var(--panel));border:1px solid var(--line);
   border-radius:var(--radius);padding:1.1rem 1.2rem;min-width:0;box-shadow:0 12px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.03)}
 @media(min-width:900px){ .s8{grid-column:span 8} .s4{grid-column:span 4} .s6{grid-column:span 6} }
+.hm-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-top:.7rem}
+.hm-rows .hm-col{background:#041d0e;border:1px solid #1d6b3d;border-radius:12px;padding:.6rem .7rem;color:#8fd9b0;font-size:.8rem}
+.hm-rows b{display:block;color:#5dffb0;letter-spacing:.08em;font-size:.68rem;margin-bottom:.35rem}
+.hm-rows .r{display:flex;justify-content:space-between;gap:.5rem;padding:.12rem 0}.hm-rows .r span:last-child{opacity:.8}
 .wl-sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem;justify-items:center;margin:.2rem 0 1rem}
 .wl-c{width:46px;height:46px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;padding:0;position:relative}
 .wl-c.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)}
@@ -893,6 +897,13 @@ body.scrolled .slimbar{transform:none;visibility:visible}
       <div class="ps" id="camStatus" style="margin-top:.4rem"></div>
     </section>
       </div>
+      <div class="view" data-view="house">
+    <section class="panel" style="padding:.6rem">
+      <div id="hmMap" style="border-radius:14px;overflow:hidden;background:#03150b"></div>
+      <div class="hm-rows" id="hmRows"></div>
+      <div class="ps" id="hmSub" style="margin-top:.4rem"></div>
+    </section>
+      </div>
       <div class="view" data-view="alarm">
     <section class="panel">
       <div class="ph"><div><div class="pt">🛡️ Home alarm</div><div class="ps" id="alSub">Four door sensors · the TV runs the alarm</div></div><span class="tag" id="alTag">…</span></div>
@@ -957,6 +968,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
   <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v11.23</span></footer>
 </div>
 
+<script src="house-map.js"></script>
 <script>
 const ICONS = {
   home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -2333,6 +2345,7 @@ const SECTIONS = [
   ["shop","🛒","Shopping list","Shopping"],
   ["weather","🌤️","Weekend & weather","Weather"],
   ["door","🚪","Front door","Door"],
+  ["house","🏠","House map","House"],
   ["alarm","🛡️","Home alarm","Alarm"],
   ["lights","💡","Lights","Lights"],
   ["countdown","⭐","Countdowns","Countdown"]
@@ -2386,6 +2399,10 @@ function summary(id){
     return { line: `${today.length} today · last: ${lt}`, big: fresh ? (last.kind === "ring" ? "Ding dong!" : "Someone's there") : `${today.length} today`, sub: "Last: " + lt, cls: fresh ? "hot" : "" };
   }
   if(id === "lights"){ return { line: SHELLY.on === true ? "Lights are ON" : SHELLY.on === false ? "Lights are OFF" : "Tap to check", big: SHELLY.on ? "ON" : "OFF", sub: SHELLY.on ? "Shelly plug is on" : "Shelly plug is off", cls: SHELLY.on ? "hot" : "" }; }
+  if(id === "house"){ const st = window.ALARM && ALARM.st && houseState(); if(!st) return { line:"Checking…", big:"—", sub:"House map", cls:"" };
+    const ppl = (st.people || []).map(p => p.name + " · " + String(p.room).replace(" room", "")), mo = (st.motion || []).filter(m => m.motion && m.online).map(m => m.name);
+    return { line: ppl.join(", ") || (mo.length ? "Motion: " + mo.join(", ") : "All quiet"), big: mo.length ? "Motion" : ppl.length ? ppl.length + " inside" : "Quiet",
+             sub: ppl.join(", ") || "Nobody room-tracked", cls: mo.length ? "hot" : "" }; }
   if(id === "alarm"){ const d = window.ALARM && ALARM.st; if(!d) return { line:"Checking…", big:"—", sub:"Home alarm", cls:"" };
     const siren = d.alarmAt && d.mode !== "off", open = ((d.doors && d.doors.list) || []).filter(x => x.open).map(x => x.name);
     return { line: siren ? "🚨 ALARM" : alName(d.mode) + (open.length ? " · open: " + open.join(", ") : ""), big: siren ? "ALARM" : d.mode === "off" ? "Off" : "Armed",
@@ -2439,7 +2456,7 @@ function showSection(id, opts = {}){
   if(id === "door"){ renderDoor(); pullVisitors(); pullCam(); pullStatus(); }
   else if(window.HOUSE && HOUSE.liveOn) stopLive();
   if(id === "lights"){ shellyStatus(); wledStatus(); }
-  if(id === "alarm") pullAlarm();
+  if(id === "alarm" || id === "house") pullAlarm();
   if(!opts.keepScroll) $("stage").scrollTop = 0;
   if(isPhone() && opts.open){
     const wasViewing = document.body.classList.contains("viewing");
@@ -2738,7 +2755,34 @@ function renderAlarm(){
   navSoon();
 }
 async function pullAlarm(){
-  try { const d = await api({ action:"alarm", op:"status" }); if(d && !d.error){ ALARM.st = d; ALARM.got = Date.now(); renderAlarm(); } } catch(e){}
+  try { const d = await api({ action:"alarm", op:"status" }); if(d && !d.error){ ALARM.st = d; ALARM.got = Date.now(); renderAlarm(); renderHouse(); } } catch(e){}
+}
+/* ---------- House map (the TV's view of the house, drawn by house-map.js) ---------- */
+function houseState(){
+  const d = ALARM.st; if(!d) return null;
+  const now = Date.now() + ((d.now || Date.now()) - (ALARM.got || Date.now()));
+  const h = (d.house && d.house.st) || {}, age = d.house ? (d.now - d.house.at) : Infinity;
+  const siren = !!d.alarmAt && d.mode !== "off", count = !siren && d.entry && d.mode !== "off" && now - d.entry.at < 130000;
+  const exit = d.mode !== "off" && d.exitUntil > now ? Math.ceil((d.exitUntil - now) / 1000) : 0;
+  const cams = {};
+  Object.keys(h.cams || {}).forEach(k => { cams[k] = now - h.cams[k] < 60000 ? 0 : 999; });   // hot for a minute after seeing someone
+  return { mode: d.mode, phase: siren ? "siren" : count ? "count" : exit ? "exit" : "idle", entryDoor: d.entry ? d.entry.door : "",
+    secs: count ? Math.max(0, Math.ceil((d.entry.at + (d.entry.door === "Basement" ? 90000 : 60000) - now) / 1000)) : exit,
+    time: new Date().toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }),
+    doors: (d.doors && d.doors.list) || [], motion: age < 300000 ? (h.motion || []) : [], people: age < 120000 ? (h.people || []) : [],
+    presence: d.presence || {}, cams, now, stale: age };
+}
+function renderHouse(){
+  if(!window.houseMap || !$("hmMap")) return;
+  const st = houseState(); if(!st) return;
+  const wide = $("hmMap").clientWidth > 700;
+  const key = JSON.stringify([wide, st.mode, st.phase, st.secs, st.time, st.doors, st.motion, st.people, st.presence, st.cams, st.stale > 120000]);
+  if(key === renderHouse.key) return;            // redrawing restarts the glow animations: only when something changed
+  renderHouse.key = key;
+  $("hmMap").innerHTML = houseMap(st, { panel: wide });
+  const r = houseMap.rows(st), col = (t, rows) => `<div class="hm-col"><b>${t}</b>${rows.map(x => `<div class="r"><span>${x[0]} ${esc(x[1])}</span><span>${esc(x[2])}</span></div>`).join("") || "<div class='r'>—</div>"}</div>`;
+  $("hmRows").innerHTML = wide ? "" : col("DOORS", r.doors) + col("MOTION", r.motion) + col("PEOPLE", r.people);
+  $("hmSub").textContent = st.stale > 120000 ? "⚠️ The TV hasn't sent the house lately — motion and rooms will show once it checks in" : "";
 }
 function alDots(){ $("alDots").textContent = ALARM.pin ? "●".repeat(ALARM.pin.length) : "– – – –"; }
 $("alPad").innerHTML = ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].map(k => `<button type="button" class="btn${k === "✓" ? " primary" : ""}" data-k="${k}">${k}</button>`).join("");
@@ -2769,7 +2813,7 @@ $("alArm").addEventListener("click", async e => {
   catch(err){ alSay("Couldn't reach the family server — try again.", true); }
 });
 setInterval(() => { if(current === "alarm") renderAlarm(); }, 1000);
-setInterval(() => { if(current === "alarm" && document.visibilityState === "visible") pullAlarm(); }, 4000);
+setInterval(() => { if((current === "alarm" || current === "house") && document.visibilityState === "visible") pullAlarm(); }, 3000);
 setInterval(() => { if(document.visibilityState === "visible") pullAlarm(); }, 60000);
 pullAlarm();
 if(location.hash === "#alarm") setTimeout(() => showSection("alarm", { open:true }), 300);

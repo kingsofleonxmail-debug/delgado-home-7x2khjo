@@ -1,0 +1,198 @@
+/* Delgado house zone map — one drawing shared by the family dashboard and the TV's alarm screen.
+ * houseMap(state, { panel: true|false }) returns an <svg> string.
+ * state = {
+ *   mode: "off|home|away|basement", phase: "idle|exit|count|siren", secs, entryDoor, time: "6:54 PM",
+ *   doors:   [{ name, open, bat }],            // "Side porch", "Slider", "Front", "Basement"
+ *   motion:  [{ name, motion, online }],       // ESPectre boards: "Kitchen", "Dining Room"
+ *   people:  [{ name, room }],                 // room-tracked phones (Dad, Mom): "Living room", "Kitchen", ...
+ *   presence:{ Julien: { home, since }, ... }, // home / away from the router
+ *   cams:    { "Back Cam": secondsSincePerson, ... },
+ *   now
+ * }
+ */
+(function (root) {
+  var DOORS = {   // where each door sits on the walls: [x1, y1, x2, y2] of the door, and its dot
+    "side porch": [265, 158, 295, 158], "slider": [275, 378, 320, 378], "front": [110, 578, 150, 578], "basement": [420, 175, 420, 215]
+  };
+  var CAMS = {    // [x, y, rotation, label anchor x, y, text-anchor]
+    "Back Cam":  [300, 102, -90, 300, 86, "middle"],
+    "Alley Cam": [340, 138, 0, 356, 142, "start"],
+    "Side Cam":  [60, 610, 180, 62, 594, "middle"],
+    "Front Cam": [90, 630, 90, 90, 652, "middle"],
+    "Porch Cam": [112, 592, 90, 166, 598, "start"]
+  };
+  var MOTION = { kitchen: [186, 163], dining: [322, 292] };
+  var SPOTS = { "Kitchen": [120, 240], "Dining room": [270, 335], "Living room": [150, 470], "Basement": [500, 230] };
+  var AREAS = {
+    "Kitchen": "M64 162H336V298H64Z",
+    "Dining room": "M200 302H336V374H200Z",
+    "Living room": "M64 302H196V374H256V574H64Z",
+    "Basement": "M424 106H696V258H616V418H424Z"
+  };
+  var COLORS = { Dad: ["#4fd6ff", "#8fe6ff"], Mom: ["#ff6fb5", "#ff9fcf"], Julien: ["#b38cff", "#cdb3ff"], Vinny: ["#ffb84d", "#ffd08f"] };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function ago(ms, now) {
+    if (!ms) return "";
+    var m = Math.max(0, Math.round((now - ms) / 60000));
+    return m < 1 ? "now" : m < 60 ? m + " min" : Math.round(m / 60) + " h";
+  }
+  function roomOf(r) {
+    r = String(r || "").toLowerCase();
+    return r.indexOf("kitchen") >= 0 ? "Kitchen" : r.indexOf("dining") >= 0 ? "Dining room" : r.indexOf("living") >= 0 ? "Living room" : r.indexOf("base") >= 0 ? "Basement" : "";
+  }
+  function title(st) {
+    var m = st.mode || "off", ph = st.phase || "idle";
+    if (ph === "siren") return ["ALARM · " + (st.entryDoor || "").toUpperCase(), "#ff4d4d"];
+    if (ph === "count") return [(st.entryDoor || "DOOR").toUpperCase() + " OPEN · " + (st.secs || 0) + " S", "#ffb84d"];
+    var t = { off: "DISARMED", home: "ARMED · HOME", away: "ARMED · AWAY", basement: "BASEMENT ARMED" }[m] || "DISARMED";
+    if (ph === "exit") t += " IN " + (st.secs || 0) + " S";
+    return [t, m === "off" ? "#8fd9b0" : "#ffd23d"];
+  }
+
+  function houseMap(st, opt) {
+    st = st || {}; opt = opt || {};
+    var panel = opt.panel !== false, now = st.now || Date.now(), o = [];
+    var W = panel ? 1000 : 730;
+    o.push('<svg viewBox="0 0 ' + W + ' 660" xmlns="http://www.w3.org/2000/svg" role="img" style="width:100%;height:auto;display:block">');
+    o.push('<style>.w{fill:none;stroke:#0e5a2c;stroke-width:9;stroke-linejoin:miter}.wl{fill:none;stroke:#3dff9a;stroke-width:2;stroke-linejoin:miter}' +
+      '.lab{font-family:Arial,Helvetica,sans-serif;font-weight:700;fill:#5dffb0;letter-spacing:1px}.sm{font-family:Arial,Helvetica,sans-serif;fill:#8fd9b0}' +
+      '.camt{font-family:Arial,Helvetica,sans-serif;font-size:10px}.pulse{animation:hp 1.6s ease-in-out infinite}' +
+      '@keyframes hp{0%,100%{opacity:.35}50%{opacity:1}}.blink{animation:hb .6s steps(2) infinite}@keyframes hb{50%{opacity:.2}}</style>');
+    o.push('<defs><pattern id="hg" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#0b3a1e" stroke-width="1"/></pattern></defs>');
+    var bg = st.phase === "siren" ? "#2a0606" : "#03150b";
+    o.push('<rect width="' + W + '" height="660" fill="' + bg + '"/><rect width="' + W + '" height="660" fill="url(#hg)"/>');
+    var t = title(st);
+    o.push('<text x="30" y="40" class="lab" font-size="22">DELGADO HOUSE</text>');
+    o.push('<text x="30" y="62" class="sm' + (st.phase === "siren" ? ' blink' : '') + '" font-size="13" style="fill:' + t[1] + '">' + esc(t[0]) + (st.time ? ' · ' + esc(st.time) : '') + '</text>');
+
+    // ---- floors ----
+    o.push('<text x="200" y="88" class="lab" font-size="13" text-anchor="middle">FIRST FLOOR</text>');
+    o.push('<rect x="60" y="102" width="280" height="56" fill="none" stroke="#2a8a55" stroke-dasharray="3 4"/>');
+    o.push('<text x="200" y="135" class="sm" font-size="11" text-anchor="middle">SIDE PORCH</text>');
+    o.push('<path d="M60 578V630H340V378H260V578Z" fill="none" stroke="#2a8a55" stroke-dasharray="3 4"/>');
+    o.push('<text x="170" y="612" class="sm" font-size="11" text-anchor="middle">FRONT PORCH</text>');
+    o.push('<text x="300" y="480" class="sm" font-size="10" text-anchor="middle" transform="rotate(90 300 480)">FRONT PORCH</text>');
+    o.push('<path d="M60 158H340V378H260V578H60Z" fill="#06371a" class="w"/><path d="M60 158H340V378H260V578H60Z" class="wl"/>');
+    o.push('<text x="560" y="88" class="lab" font-size="13" text-anchor="middle">BASEMENT</text>');
+    o.push('<path d="M420 102H700V262H620V422H420Z" fill="#06371a" class="w"/><path d="M420 102H700V262H620V422H420Z" class="wl"/>');
+
+    // rooms someone is in glow
+    var inRoom = {};
+    (st.people || []).forEach(function (p) { var r = roomOf(p.room); if (r) (inRoom[r] = inRoom[r] || []).push(p.name); });
+    Object.keys(inRoom).forEach(function (r) { if (AREAS[r]) o.push('<path d="' + AREAS[r] + '" fill="#3dff9a" opacity=".1" class="pulse"/>'); });
+
+    o.push('<path d="M62 300H170M210 300H258" stroke="#2a8a55" stroke-dasharray="4 5"/>');
+    o.push('<text x="130" y="200" class="lab" font-size="17">KITCHEN</text><text x="290" y="270" class="lab" font-size="15" text-anchor="middle">DINING</text>');
+    o.push('<text x="120" y="420" class="lab" font-size="17">LIVING</text><text x="520" y="290" class="lab" font-size="17">BASEMENT</text>');
+    o.push('<text x="318" y="174" class="sm" font-size="9" transform="rotate(90 318 174)">LAUN · ½ BATH</text>');
+
+    // ---- doors ----
+    var doorList = st.doors || [];
+    Object.keys(DOORS).forEach(function (k) {
+      var d = null;
+      doorList.forEach(function (x) { if (String(x.name || "").toLowerCase() === k) d = x; });
+      var p = DOORS[k], open = d && d.open, col = !d ? "#2a8a55" : open ? "#ff4d4d" : "#22e07a";
+      o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '" stroke="' + (open ? "#ff4d4d" : "#3dff9a") + '" stroke-width="6"/>');
+      o.push('<circle cx="' + (p[0] + p[2]) / 2 + '" cy="' + (p[1] + p[3]) / 2 + '" r="' + (open ? 11 : 8) + '" fill="' + col + '"' + (open ? ' class="pulse"' : '') + '/>');
+    });
+
+    // ---- motion sensors (+ the Bluetooth ears next to them) ----
+    (st.motion || []).forEach(function (m) {
+      var k = String(m.name || "").toLowerCase().indexOf("kitchen") >= 0 ? "kitchen" : String(m.name || "").toLowerCase().indexOf("dining") >= 0 ? "dining" : "";
+      if (!k) return;
+      MOTION[k].state = m;
+    });
+    Object.keys(MOTION).forEach(function (k) {
+      var p = MOTION[k], m = p.state, c = !m ? "#3dff9a" : !m.online ? "#4b5f55" : m.motion ? "#ffd23d" : "#3dff9a";
+      if (m && m.motion && m.online) o.push('<circle cx="' + (p[0] + 8) + '" cy="' + (p[1] + 8) + '" r="20" fill="#ffd23d" opacity=".25" class="pulse"/>');
+      o.push('<rect x="' + p[0] + '" y="' + p[1] + '" width="16" height="16" rx="3" fill="#03150b" stroke="' + c + '" stroke-width="2"/>');
+      o.push('<text x="' + (p[0] + 8) + '" y="' + (p[1] + 12) + '" class="lab" font-size="9" text-anchor="middle" style="fill:' + c + '">M</text>');
+      delete p.state;
+    });
+    function ear(x, y) {
+      o.push('<rect x="' + x + '" y="' + y + '" width="16" height="16" rx="8" fill="#03150b" stroke="#7fd4ff" stroke-width="2"/>');
+      o.push('<text x="' + (x + 8) + '" y="' + (y + 12) + '" class="lab" font-size="9" text-anchor="middle" style="fill:#7fd4ff">B</text>');
+    }
+    ear(207, 163); ear(322, 313); ear(72, 470); ear(436, 160);
+    o.push('<text x="460" y="172" class="sm" font-size="10">BIKE PLUG</text>');
+    o.push('<rect x="93" y="512" width="24" height="16" rx="3" fill="#0e5a2c" stroke="#3dff9a" stroke-width="2"/><text x="105" y="545" class="sm" font-size="10" text-anchor="middle">FLINT</text>');
+
+    // ---- cameras: glow for a minute after they see someone ----
+    var cams = st.cams || {};
+    Object.keys(CAMS).forEach(function (n) {
+      var c = CAMS[n], s = cams[n], hot = s != null && s < 60, col = hot ? "#ff4d4d" : "#ff9d3d";
+      o.push('<g transform="translate(' + c[0] + ' ' + c[1] + ') rotate(' + c[2] + ')">' +
+        (hot ? '<circle r="16" fill="#ff4d4d" opacity=".3" class="pulse"/>' : '') +
+        '<rect x="-9" y="-6" width="14" height="12" rx="2" fill="#03150b" stroke="' + col + '" stroke-width="2"/><path d="M5 -4L10 -7V7L5 4Z" fill="' + col + '"/></g>');
+      o.push('<text x="' + c[3] + '" y="' + c[4] + '" class="camt" text-anchor="' + c[5] + '" style="fill:' + (hot ? "#ff8080" : "#ffb870") + '">' + n.toUpperCase() + '</text>');
+    });
+
+    // ---- people ----
+    Object.keys(inRoom).forEach(function (r) {
+      var s = SPOTS[r];
+      if (!s) return;
+      inRoom[r].forEach(function (n, i) {
+        var x = s[0] + i * 70, y = s[1], c = COLORS[n] || ["#9fffcf", "#c8ffe4"];
+        o.push('<circle cx="' + x + '" cy="' + y + '" r="16" fill="' + c[0] + '" opacity=".25" class="pulse"/><circle cx="' + x + '" cy="' + y + '" r="8" fill="' + c[0] + '"/>');
+        o.push('<text x="' + (x + 14) + '" y="' + (y + 5) + '" class="lab" font-size="12" style="fill:' + c[1] + '">' + esc(String(n).toUpperCase()) + '</text>');
+      });
+    });
+
+    // ---- side panel ----
+    if (panel) {
+      o.push('<rect x="730" y="102" width="240" height="530" rx="10" fill="#041d0e" stroke="#1d6b3d"/>');
+      var y = 132;
+      o.push('<text x="750" y="' + y + '" class="lab" font-size="13">DOORS</text>');
+      y += 22;
+      (doorList.length ? doorList : [{ name: "Looking for the sensors…" }]).slice(0, 6).forEach(function (d) {
+        var c = d.open == null ? "#2a8a55" : d.open ? "#ff4d4d" : "#22e07a";
+        o.push('<circle cx="756" cy="' + y + '" r="6" fill="' + c + '"/><text x="770" y="' + (y + 5) + '" class="sm" font-size="13">' + esc(d.name) + '</text>');
+        if (d.open != null) o.push('<text x="950" y="' + (y + 5) + '" class="sm" font-size="12" text-anchor="end" style="fill:' + (d.open ? "#ff8080" : "#8fd9b0") + '">' +
+          (d.open ? "open" : "closed") + (d.bat >= 0 && d.bat <= 20 ? " · 🔋" + d.bat + "%" : "") + '</text>');
+        y += 24;
+      });
+      y += 4; o.push('<line x1="750" y1="' + y + '" x2="950" y2="' + y + '" stroke="#1d6b3d"/>'); y += 28;
+      o.push('<text x="750" y="' + y + '" class="lab" font-size="13">MOTION</text>'); y += 14;
+      (st.motion || []).forEach(function (m) {
+        var c = !m.online ? "#4b5f55" : m.motion ? "#ffd23d" : "#2a8a55";
+        o.push('<rect x="750" y="' + y + '" width="12" height="12" rx="2" fill="' + c + '"/><text x="770" y="' + (y + 11) + '" class="sm" font-size="13">' + esc(m.name) + '</text>');
+        o.push('<text x="950" y="' + (y + 11) + '" class="sm" font-size="12" text-anchor="end"' + (m.motion && m.online ? ' style="fill:#ffd23d"' : '') + '>' +
+          (!m.online ? "offline" : m.motion ? "motion" : "still") + '</text>');
+        y += 24;
+      });
+      y += 4; o.push('<line x1="750" y1="' + y + '" x2="950" y2="' + y + '" stroke="#1d6b3d"/>'); y += 28;
+      o.push('<text x="750" y="' + y + '" class="lab" font-size="13">PEOPLE</text>'); y += 22;
+      var pres = st.presence || {};
+      ["Dad", "Mom", "Julien", "Vinny"].forEach(function (n) {
+        var room = "", c = COLORS[n];
+        (st.people || []).forEach(function (p) { if (p.name === n) room = roomOf(p.room); });
+        var pr = pres[n], home = !pr || pr.home !== false;
+        var txt = room ? room.replace(" room", "") : pr ? (home ? "home" : "away") + (pr.since ? " · " + ago(pr.since, now) : "") : "—";
+        o.push(room ? '<circle cx="756" cy="' + y + '" r="7" fill="' + c[0] + '"/>' : '<circle cx="756" cy="' + y + '" r="7" fill="none" stroke="' + (home ? c[0] : "#2a8a55") + '" stroke-width="2"/>');
+        o.push('<text x="770" y="' + (y + 5) + '" class="sm" font-size="13">' + n + '</text><text x="950" y="' + (y + 5) + '" class="sm" font-size="12" text-anchor="end">' + esc(txt) + '</text>');
+        y += 26;
+      });
+    }
+    o.push('</svg>');
+    return o.join("");
+  }
+
+  /** The side panel as plain HTML rows (the phone, where the map runs full width). */
+  houseMap.rows = function (st) {
+    st = st || {};
+    var now = st.now || Date.now(), out = { doors: [], motion: [], people: [] };
+    (st.doors || []).forEach(function (d) { out.doors.push([d.open ? "🔴" : "🟢", d.name, (d.open ? "open" : "closed") + (d.bat >= 0 && d.bat <= 20 ? " · 🔋" + d.bat + "%" : "")]); });
+    (st.motion || []).forEach(function (m) { out.motion.push([!m.online ? "⚪" : m.motion ? "🟡" : "🟢", m.name, !m.online ? "offline" : m.motion ? "motion" : "still"]); });
+    var pres = st.presence || {};
+    ["Dad", "Mom", "Julien", "Vinny"].forEach(function (n) {
+      var room = "";
+      (st.people || []).forEach(function (p) { if (p.name === n) room = roomOf(p.room); });
+      var pr = pres[n], home = !pr || pr.home !== false;
+      out.people.push([room ? "📍" : home ? "🏠" : "🚶", n, room || (pr ? (home ? "home" : "away") + (pr.since ? " · " + ago(pr.since, now) : "") : "—")]);
+    });
+    return out;
+  };
+
+  root.houseMap = houseMap;
+})(typeof window !== "undefined" ? window : this);

@@ -1848,6 +1848,7 @@ function handleAlarm(b) {
     const a = alarmRead(), tv = JSON.parse(CacheService.getScriptCache().get("alarm_tv") || "null");
     return json({ mode: a.mode, since: a.since || 0, by: a.by || "", exitUntil: a.exitUntil || 0, entry: a.entry || null,
                   alarmAt: a.alarmAt || 0, pinSet: !!a.pinHash, doors: alarmDoors(), tv: tv, presence: a.presence,
+                  house: JSON.parse(CacheService.getScriptCache().get("alarm_house") || "null"),
                   log: a.log.slice(0, 25), now: Date.now() });
   }
   const lock = LockService.getScriptLock();
@@ -1991,6 +1992,10 @@ function alarmTv(b) {
     cache.put("room_cal", JSON.stringify(left), 3600);
   }
   const roomCal = JSON.parse(cache.get("room_cal") || "[]");
+  if (b.house && typeof b.house === "object") {           // the zone map: motion, rooms, cameras (TV's view of the house)
+    const hs = JSON.stringify(b.house);
+    if (hs.length < 4000) cache.put("alarm_house", JSON.stringify({ at: Date.now(), st: b.house }), 21600);
+  }
   if (Array.isArray(b.doors)) cache.put("alarm_doors", JSON.stringify({ at: Date.now(), list: b.doors.slice(0, 12) }), 21600);
   const events = Array.isArray(b.ev) ? b.ev.slice(0, 10) : [];
   const lock = LockService.getScriptLock();
@@ -2057,7 +2062,7 @@ function alarmTv(b) {
   }
   return json({ mode: a.mode, since: a.since || 0, exitUntil: a.exitUntil || 0, extend: a.extend || 0,
                 alarmAt: a.alarmAt || 0, pinSalt: a.pinSalt || "", pinHash: a.pinHash || "",
-                active: watching(), roomCal: roomCal, now: Date.now() });
+                active: watching(), roomCal: roomCal, presence: a.presence, now: Date.now() });
 }
 
 /** Pablo Show's photo of whoever typed the right PIN → Google Drive (Doorbell folder → Alarm PINs). */
