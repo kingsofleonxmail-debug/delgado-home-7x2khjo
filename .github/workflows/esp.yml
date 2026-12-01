@@ -20,17 +20,18 @@ jobs:
         run: pip install esphome
       - name: Compile the kitchen listener
         run: esphome compile esp/delgado-kitchen.yaml
-      - name: Copy the firmware next to the install page
+      - name: Compile the master bedroom listener
+        run: esphome compile esp/delgado-master-bedroom.yaml
+      - name: Copy the firmware next to the install pages
         run: |
-          f=$(find esp/.esphome -name "firmware.factory.bin" | head -1)
-          echo "built: $f"
-          cp "$f" tools/kitchen/delgado-kitchen.factory.bin
+          cp esp/.esphome/build/delgado-kitchen/.pioenvs/delgado-kitchen/firmware.factory.bin tools/kitchen/delgado-kitchen.factory.bin
+          cp esp/.esphome/build/delgado-master-bedroom/.pioenvs/delgado-master-bedroom/firmware.factory.bin tools/bedroom/delgado-master-bedroom.factory.bin
       - name: Publish (main only)
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/kitchen/delgado-kitchen.factory.bin
-          git commit -m "Kitchen listener firmware (build ${{ github.run_number }})" || exit 0
+          git add tools/kitchen/delgado-kitchen.factory.bin tools/bedroom/delgado-master-bedroom.factory.bin
+          git commit -m "Listener firmware (build ${{ github.run_number }})" || exit 0
           git pull --rebase
           git push

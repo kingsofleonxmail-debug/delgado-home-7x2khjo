@@ -1,0 +1,8 @@
+{
+  "name": "Delgado Master bedroom listener",
+  "version": "1.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    { "chipFamily": "ESP32", "parts": [{ "path": "delgado-master-bedroom.factory.bin", "offset": 0 }] }
+  ]
+}

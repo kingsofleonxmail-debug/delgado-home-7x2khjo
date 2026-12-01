@@ -1,0 +1,81 @@
+# Delgado master bedroom listener: hears the family phones' room-tracking signal over Bluetooth
+# (manufacturer 0xFFFF, "DLG" + person 1-4) and tells the TV how loud each one is.
+# The TV reads http://<this board>/text_sensor/people  ->  {"state": "{\"1\":-61,\"2\":-74}"}
+# Built by GitHub Actions; flash it from https://kingsofleonxmail-debug.github.io/delgado-home-7x2khjo/tools/bedroom/
+
+esphome:
+  name: delgado-master-bedroom
+  friendly_name: Delgado Master bedroom listener
+  project:
+    name: delgado.room-listener
+    version: "1.0"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+# No Wi-Fi password is stored here: the web installer asks for it (Improv), or join the
+# "Delgado Bedroom setup" hotspot from a phone if it can't connect.
+wifi:
+  power_save_mode: none
+  ap:
+    ssid: "Delgado Bedroom setup"
+
+captive_portal:
+
+improv_serial:
+
+web_server:
+  port: 80
+  version: 2
+
+globals:
+  - id: loud
+    type: std::vector<int>
+    initial_value: "std::vector<int>(5, -127)"
+  - id: heard_at
+    type: std::vector<uint32_t>
+    initial_value: "std::vector<uint32_t>(5, 0)"
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+    interval: 320ms
+    window: 100ms        # leaves the radio free for Wi-Fi most of the time
+    continuous: true
+  on_ble_advertise:
+    - then:
+        - lambda: |-
+            for (auto &m : x.get_manufacturer_datas()) {
+              if (!(m.uuid == esp32_ble_tracker::ESPBTUUID::from_uint16(0xFFFF))) continue;
+              if (m.data.size() < 4 || m.data[0] != 'D' || m.data[1] != 'L' || m.data[2] != 'G') continue;
+              int p = m.data[3];
+              if (p < 1 || p > 4) continue;
+              int r = x.get_rssi();
+              uint32_t now = millis();
+              if (id(heard_at)[p] != 0 && now - id(heard_at)[p] < 10000) r = (id(loud)[p] * 2 + r) / 3;
+              id(loud)[p] = r;
+              id(heard_at)[p] = now;
+            }
+
+text_sensor:
+  - platform: template
+    name: People
+    id: people
+    update_interval: 2s
+    lambda: |-
+      std::string s = "{";
+      uint32_t now = millis();
+      bool first = true;
+      for (int p = 1; p <= 4; p++) {
+        if (id(heard_at)[p] == 0 || now - id(heard_at)[p] > 15000) continue;
+        if (!first) s += ",";
+        first = false;
+        s += "\"" + std::to_string(p) + "\":" + std::to_string(id(loud)[p]);
+      }
+      s += "}";
+      return s;

@@ -39,7 +39,8 @@
   }
   function roomOf(r) {
     r = String(r || "").toLowerCase();
-    return r.indexOf("kitchen") >= 0 ? "Kitchen" : r.indexOf("dining") >= 0 ? "Dining room" : r.indexOf("living") >= 0 ? "Living room" : r.indexOf("base") >= 0 ? "Basement" : "";
+    return r.indexOf("kitchen") >= 0 ? "Kitchen" : r.indexOf("dining") >= 0 ? "Dining room" : r.indexOf("living") >= 0 ? "Living room" : r.indexOf("base") >= 0 ? "Basement"
+      : r.indexOf("bedroom") >= 0 ? "Master bedroom" : "";   // upstairs: listed, not drawn (no second-floor map yet)
   }
   function title(st) {
     var m = st.mode || "off", ph = st.phase || "idle";

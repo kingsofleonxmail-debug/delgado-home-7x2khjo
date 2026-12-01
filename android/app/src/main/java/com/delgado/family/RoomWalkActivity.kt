@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
  * phone during that time and saves it as the Kitchen. Then on to the next room.
  */
 class RoomWalkActivity : Activity() {
-    private val rooms = listOf("Living room", "Dining room", "Kitchen", "Basement")
+    private val rooms = listOf("Living room", "Dining room", "Kitchen", "Basement", "Master bedroom")
     private val cBg = Color.parseColor("#080D1B")
     private val cText = Color.parseColor("#E8EEFB")
     private val cMuted = Color.parseColor("#8A98B8")
