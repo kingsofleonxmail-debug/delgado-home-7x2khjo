@@ -168,7 +168,7 @@
         var room = "", c = COLORS[n];
         (st.people || []).forEach(function (p) { if (p.name === n) room = roomOf(p.room); });
         var pr = pres[n], home = !pr || pr.home !== false;
-        var txt = room ? room.replace(" room", "") : pr ? (home ? "home" : "away") + (pr.since ? " · " + ago(pr.since, now) : "") : "—";
+        var txt = room ? room : pr ? (home ? "home" : "away") + (pr.since ? " · " + ago(pr.since, now) : "") : "—";
         o.push(room ? '<circle cx="756" cy="' + y + '" r="7" fill="' + c[0] + '"/>' : '<circle cx="756" cy="' + y + '" r="7" fill="none" stroke="' + (home ? c[0] : "#2a8a55") + '" stroke-width="2"/>');
         o.push('<text x="770" y="' + (y + 5) + '" class="sm" font-size="13">' + n + '</text><text x="950" y="' + (y + 5) + '" class="sm" font-size="12" text-anchor="end">' + esc(txt) + '</text>');
         y += 26;
