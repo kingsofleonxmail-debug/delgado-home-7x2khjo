@@ -965,7 +965,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
     </div>
   </main>
 
-  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v11.24</span><button type="button" class="btn small" id="schoolToggle"></button></footer>
+  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v11.25</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
 </div>
 
 <script src="house-map.js"></script>
@@ -2332,15 +2332,20 @@ async function keepAwake(){ try { if("wakeLock" in navigator) await navigator.wa
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible"){ keepAwake(); loadWeather(); pullCalendar(); pullState(); } });
 
 /* ---------- Sections: menu (TV/tablet), tiles (phone), auto loop (TV) ---------- */
-// School tracker is hidden by default (the iPhone automations and alerts keep running);
-// the footer has a "Show school tracker" switch. Shopping list was removed (Dec 2026).
-const showSchool = () => SOLO >= 0 || store.get("fd-show-school") === true;
+// School tracker and Shopping list are hidden by default (the school iPhone automations and alerts keep running);
+// footer buttons bring them back (saved per device). Weather isn't in the menu: tap the weather box at the top.
+const OPTIONAL = { school:["🏫","school tracker"], shop:["🛒","shopping list"] };
+const showOpt = id => (id === "school" && SOLO >= 0) || store.get("fd-show-" + id) === true;
+const showSchool = () => showOpt("school");
+const NOT_IN_MENU = ["weather"];
+const buildSections = () => ALL_SECTIONS.filter(([id]) => !NOT_IN_MENU.includes(id) && (!OPTIONAL[id] || showOpt(id)));
 const ALL_SECTIONS = [
   ["school","🏫","School tracker","School"],
   ["calendar","📅","Calendar","Calendar"],
   ["mom","🏥","Mom's schedule","Mom"],
   ["nap","😴","Sebastian's naps","Sebastian"],
   ["pets","🐾","Pets","Pets"],
+  ["shop","🛒","Shopping list","Shopping"],
   ["weather","🌤️","Weekend & weather","Weather"],
   ["door","📹","Cameras","Cameras"],
   ["house","🏠","House map","House"],
@@ -2348,7 +2353,7 @@ const ALL_SECTIONS = [
   ["lights","💡","Lights","Lights"],
   ["countdown","⭐","Countdowns","Countdown"]
 ];
-let SECTIONS = ALL_SECTIONS.filter(([id]) => id !== "school" || showSchool());
+let SECTIONS = buildSections();
 const txt = sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : ""; };
 function summary(id){
   const now = new Date();
@@ -2410,17 +2415,17 @@ function summary(id){
   return { line:"", big:"", sub:"", cls:"" };
 }
 let current = SECTIONS[0][0];
-function renderSchoolToggle(){ const b = $("schoolToggle"); if(!b) return; b.hidden = SOLO >= 0;
-  b.textContent = showSchool() ? "🏫 Hide school tracker" : "🏫 Show school tracker"; }
-$("schoolToggle").addEventListener("click", () => {
-  store.set("fd-show-school", !showSchool());
-  SECTIONS = ALL_SECTIONS.filter(([id]) => id !== "school" || showSchool());
-  renderSchoolToggle();
-  if(!SECTIONS.some(x => x[0] === current)) showSection(SECTIONS[0][0]);
+function renderOptToggles(){ document.querySelectorAll("[data-opt]").forEach(b => { const id = b.dataset.opt, [ic, nm] = OPTIONAL[id];
+  b.hidden = SOLO >= 0; b.textContent = `${ic} ${showOpt(id) ? "Hide" : "Show"} ${nm}`; }); }
+document.querySelectorAll("[data-opt]").forEach(b => b.addEventListener("click", () => {
+  const id = b.dataset.opt, on = !showOpt(id);
+  store.set("fd-show-" + id, on);
+  SECTIONS = buildSections(); renderOptToggles();
+  if(!SECTIONS.some(x => x[0] === current) && current !== "weather") showSection(SECTIONS[0][0]);
   $("nav").dataset.html = ""; renderNav(); renderDock();
-  if(showSchool()) showSection("school", { open:true });
-});
-renderSchoolToggle();
+  if(on) showSection(id, { open:true });
+}));
+renderOptToggles();
 var navT = null;
 function navSoon(){ if(window.__navReady){ clearTimeout(navT); navT = setTimeout(renderNav, 60); } }
 function renderNav(){
@@ -2458,7 +2463,7 @@ function showSection(id, opts = {}){
   current = id;
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.dataset.view === id));
   $("upNextPanel").hidden = true;   // "Coming up" lives in the Calendar section only
-  const sec = SECTIONS.find(x => x[0] === id);
+  const sec = ALL_SECTIONS.find(x => x[0] === id);
   $("stageTitle").textContent = sec ? sec[1] + " " + sec[2] : "";
   $("nav").dataset.html = ""; renderNav(); renderDock();
   if(id === "weather") renderWeather();
@@ -2604,6 +2609,8 @@ function briefParts(){
   }
   const bins = nextBins(now)[0];
   if(bins && bins.d <= 1){ const it = bins.items.replace(/\s*\+\s*/g, " and "); const pl = / and /.test(it); P.bins = bins.d === 0 ? `${it} ${pl ? "get" : "gets"} picked up this morning.` : `${it} ${pl ? "go" : "goes"} out tonight.`; }
+  const left = showOpt("shop") ? SHOP.filter(i => !i.done) : [];
+  if(left.length) P.shop = `There ${left.length === 1 ? "is 1 thing" : `are ${left.length} things`} on the shopping list.`;
   const n = txt("#kCd"), t = txt("#kCdTag"); if(t && n && n !== "—") P.cd = /today/i.test(n) ? `Today is ${t}!` : `And ${n} until ${t}.`;
   return P;
 }
