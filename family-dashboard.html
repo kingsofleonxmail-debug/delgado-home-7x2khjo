@@ -431,7 +431,9 @@ button.hchip{cursor:pointer}
 .loc-wb{color:var(--accent);border-color:rgba(var(--accent-rgb),.45);background:rgba(var(--accent-rgb),.1)}
 .loc-k{color:var(--accent2);border-color:color-mix(in srgb, var(--accent2) 45%, transparent);background:color-mix(in srgb, var(--accent2) 10%, transparent)}
 
-/* Quote of the day */
+/* Quote of the day — removed from the dashboard (Dec 2026) */
+#quotePanel,#mq{display:none!important}
+/* (old quote styles kept below, unused) */
 .quote{display:flex;gap:1.4rem;align-items:center;position:relative;overflow:hidden}
 .quote::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle, rgba(var(--accent-rgb),.10), transparent 70%);pointer-events:none}
 .emblem{flex:none;width:5.6rem;height:5.6rem;border-radius:50%;display:grid;place-items:center;color:var(--accent);
@@ -872,11 +874,9 @@ body.scrolled .slimbar{transform:none;visibility:visible}
       </div>
     </section>
     <section class="panel">
-      <div class="ph"><div><div class="pt">🎩 Ask Pablo</div><div class="ps">Pablo looks at the cameras and answers · needs the gaming PC on</div></div></div>
-      <form class="addrow" id="pabloForm" autocomplete="off"><input id="pabloQ" maxlength="300" placeholder="e.g. Is the garbage can at the curb?" enterkeyhint="send" aria-label="Question for Pablo"><button class="btn primary" type="submit">Ask</button></form>
+      <div class="ph"><div><div class="pt">🛡️ Perimeter check</div><div class="ps">Pablo looks at every camera and reports back · needs the gaming PC on</div></div></div>
       <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn" id="perimBtn">🛡️ Perimeter check</button>
-        <label class="ps" style="display:flex;align-items:center;gap:.35rem"><input type="checkbox" id="pabloLook" checked> Look at the cameras</label>
+        <button type="button" class="btn primary" id="perimBtn">🛡️ Perimeter check</button>
       </div>
       <div class="hmsg" id="pabloMsg"></div>
       <div class="pablo-ans" id="pabloAns" hidden></div>
@@ -965,7 +965,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
     </div>
   </main>
 
-  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v11.23</span></footer>
+  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v11.24</span><button type="button" class="btn small" id="schoolToggle"></button></footer>
 </div>
 
 <script src="house-map.js"></script>
@@ -2103,17 +2103,13 @@ async function askPablo(kind, q){
   const msg = $("pabloMsg"), ans = $("pabloAns");
   msg.className = "hmsg"; msg.textContent = "Asking the TV…"; ans.hidden = true; $("pabloGrid").innerHTML = "";
   try {
-    const r = await houseJob({ kind, q, ch: -1, look: kind === "perimeter" || $("pabloLook").checked }, msg);
+    const r = await houseJob({ kind, q, ch: -1, look: true }, msg);
     if(r.text){ ans.textContent = "🎩 " + r.text; ans.hidden = false; }
     renderPics($("pabloGrid"), r.imgs);
     msg.className = "hmsg" + (r.error && !r.text ? " err" : ""); msg.textContent = r.error || "";
   } catch(e){ msg.className = "hmsg err"; msg.textContent = e.message; }
   HOUSE.busy = false;
 }
-$("pabloForm").addEventListener("submit", e => {
-  e.preventDefault(); const q = $("pabloQ").value.trim(); if(!q) return;
-  askPablo("pablo", q);
-});
 $("perimBtn").addEventListener("click", () => askPablo("perimeter", ""));
 setInterval(() => { if(!document.hidden && current === "door") pullStatus(); }, 60000);
 $("doorList").addEventListener("click", e => {
@@ -2336,20 +2332,23 @@ async function keepAwake(){ try { if("wakeLock" in navigator) await navigator.wa
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible"){ keepAwake(); loadWeather(); pullCalendar(); pullState(); } });
 
 /* ---------- Sections: menu (TV/tablet), tiles (phone), auto loop (TV) ---------- */
-const SECTIONS = [
+// School tracker is hidden by default (the iPhone automations and alerts keep running);
+// the footer has a "Show school tracker" switch. Shopping list was removed (Dec 2026).
+const showSchool = () => SOLO >= 0 || store.get("fd-show-school") === true;
+const ALL_SECTIONS = [
   ["school","🏫","School tracker","School"],
   ["calendar","📅","Calendar","Calendar"],
   ["mom","🏥","Mom's schedule","Mom"],
   ["nap","😴","Sebastian's naps","Sebastian"],
   ["pets","🐾","Pets","Pets"],
-  ["shop","🛒","Shopping list","Shopping"],
   ["weather","🌤️","Weekend & weather","Weather"],
-  ["door","🚪","Front door","Door"],
+  ["door","📹","Cameras","Cameras"],
   ["house","🏠","House map","House"],
   ["alarm","🛡️","Home alarm","Alarm"],
   ["lights","💡","Lights","Lights"],
   ["countdown","⭐","Countdowns","Countdown"]
 ];
+let SECTIONS = ALL_SECTIONS.filter(([id]) => id !== "school" || showSchool());
 const txt = sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : ""; };
 function summary(id){
   const now = new Date();
@@ -2410,7 +2409,18 @@ function summary(id){
   if(id === "countdown"){ const n = txt("#kCd"), t = txt("#kCdTag"); return { line: t ? `${n} to ${t}` : "Nothing set", big: n, sub: t ? "to " + t : "Add one", cls:"" }; }
   return { line:"", big:"", sub:"", cls:"" };
 }
-let current = "school";
+let current = SECTIONS[0][0];
+function renderSchoolToggle(){ const b = $("schoolToggle"); if(!b) return; b.hidden = SOLO >= 0;
+  b.textContent = showSchool() ? "🏫 Hide school tracker" : "🏫 Show school tracker"; }
+$("schoolToggle").addEventListener("click", () => {
+  store.set("fd-show-school", !showSchool());
+  SECTIONS = ALL_SECTIONS.filter(([id]) => id !== "school" || showSchool());
+  renderSchoolToggle();
+  if(!SECTIONS.some(x => x[0] === current)) showSection(SECTIONS[0][0]);
+  $("nav").dataset.html = ""; renderNav(); renderDock();
+  if(showSchool()) showSection("school", { open:true });
+});
+renderSchoolToggle();
 var navT = null;
 function navSoon(){ if(window.__navReady){ clearTimeout(navT); navT = setTimeout(renderNav, 60); } }
 function renderNav(){
@@ -2594,11 +2604,7 @@ function briefParts(){
   }
   const bins = nextBins(now)[0];
   if(bins && bins.d <= 1){ const it = bins.items.replace(/\s*\+\s*/g, " and "); const pl = / and /.test(it); P.bins = bins.d === 0 ? `${it} ${pl ? "get" : "gets"} picked up this morning.` : `${it} ${pl ? "go" : "goes"} out tonight.`; }
-  const left = SHOP.filter(i => !i.done);
-  if(left.length) P.shop = `There ${left.length === 1 ? "is 1 thing" : `are ${left.length} things`} on the shopping list.`;
   const n = txt("#kCd"), t = txt("#kCdTag"); if(t && n && n !== "—") P.cd = /today/i.test(n) ? `Today is ${t}!` : `And ${n} until ${t}.`;
-  const q = txt("#qText").replace(/^[\u201C"]+|[\u201D"]+$/g, "").trim();
-  if(q) P.quote = `Here's today's Napoleon quote: \u201C${q}\u201D`;
   return P;
 }
 function briefingFacts(){
@@ -2712,7 +2718,7 @@ setInterval(renderNav, 4000);
 /* ---------- Start ---------- */
 let lastDay = ymd(new Date());
 if(CONFIG.syncUrl) CAL = store.get("fd-cal");
-renderClock(); renderDay(); showSection("school"); renderNav(); renderDock(); renderMini(); tellAppDock(); loadWeather(); keepAwake(); pullCalendar(); pullState();
+renderClock(); renderDay(); showSection(SECTIONS[0][0]); renderNav(); renderDock(); renderMini(); tellAppDock(); loadWeather(); keepAwake(); pullCalendar(); pullState();
 setInterval(() => {
   renderClock();
   const d = ymd(new Date());
