@@ -25,14 +25,14 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
 /* ============================================================
    EDIT THIS SECTION — everything personal lives here
    ============================================================ */
 const CONFIG = {
   familyName: "Delgado Family",
-  theme: "cyan",                            // "cyan" or "violet"
+  theme: "blueprint",                       // "blueprint", "cyan" or "violet"
 
   // Paste your Google Apps Script web app URL here (ends in /exec).
   // It syncs checklist ticks across every screen and pulls your Google Calendar.
@@ -638,6 +638,44 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 
 .foot{margin-top:1.1rem;padding-top:.8rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;
   font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
+/* ---------- Blueprint theme (Dec 2026 redesign): graphite, one green accent, no glow ---------- */
+[data-theme="blueprint"]{
+  --bg:#141415; --bg-glow1:transparent; --bg-glow2:transparent;
+  --panel:#19191b; --panel2:#1e1e20; --line:#29292c; --line2:#333336;
+  --text:#ededed; --muted:#a1a1a6; --dim:#85858b;
+  --accent:#5dd39e; --accent-rgb:93,211,158; --accent2:#9db4d8; --warm:#e8a23a; --good:#4cc38a; --bad:#e5484d;
+  --radius:14px; --inner:10px;
+}
+[data-theme="blueprint"] body{background:var(--bg);font-family:"Instrument Sans",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[data-theme="blueprint"] *{letter-spacing:normal!important;text-transform:none!important;text-shadow:none!important}
+[data-theme="blueprint"] .logo,[data-theme="blueprint"] .panel,[data-theme="blueprint"] .tile,[data-theme="blueprint"] .tile.hot,
+[data-theme="blueprint"] .btn.primary,[data-theme="blueprint"] .ai,[data-theme="blueprint"] .ai.talk,
+[data-theme="blueprint"] .live i,[data-theme="blueprint"] .ni .prog{box-shadow:none!important}
+[data-theme="blueprint"] .panel,[data-theme="blueprint"] .tile{background:var(--panel);border-color:rgba(237,237,237,.08)}
+[data-theme="blueprint"] .logo{background:none;border-color:transparent}
+[data-theme="blueprint"] .bname{font-weight:600}
+[data-theme="blueprint"] .pt{font-weight:500;font-size:.9rem}
+[data-theme="blueprint"] .tag{font-weight:500;font-size:.68rem;border-color:transparent}
+[data-theme="blueprint"] .live{font-weight:500;border-color:transparent}
+[data-theme="blueprint"] .btn{font-weight:500;background:#232325;border-color:rgba(237,237,237,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+[data-theme="blueprint"] .btn.primary{background:#ededed;border-color:#ededed;color:#141415}
+[data-theme="blueprint"] .ni{transition:background-color 160ms cubic-bezier(.22,1,.36,1),color 160ms cubic-bezier(.22,1,.36,1)}
+[data-theme="blueprint"] .ni .nm{font-weight:500}
+[data-theme="blueprint"] .ni .ic{background:none;color:var(--dim)}
+[data-theme="blueprint"] .ni.on{background:#232325;color:var(--text);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important}
+[data-theme="blueprint"] .ni.on .ic{color:var(--accent)}
+[data-theme="blueprint"] .ic svg{width:18px;height:18px;display:block}
+[data-theme="blueprint"] .tile .ic{color:var(--dim)}
+[data-theme="blueprint"] .tile .ic svg{width:20px;height:20px}
+[data-theme="blueprint"] .tile .nm{font-size:12px;font-weight:500;color:var(--muted)}
+[data-theme="blueprint"] .tile .big{font-weight:500}
+[data-theme="blueprint"] .tile.hot{border-color:rgba(93,211,158,.35)}
+[data-theme="blueprint"] .dock{background:#0f0f10}
+[data-theme="blueprint"] .dock button span svg{width:20px;height:20px;display:block;margin:0 auto}
+[data-theme="blueprint"] .dock button.on span{color:var(--accent)}
+[data-theme="blueprint"] .kpi .kv,[data-theme="blueprint"] .datechip b,[data-theme="blueprint"] .wxnow .t,[data-theme="blueprint"] .door .dk,[data-theme="blueprint"] .kh,[data-theme="blueprint"] .kh b,[data-theme="blueprint"] .task .when,[data-theme="blueprint"] .tbl th,[data-theme="blueprint"] .wkd h3,[data-theme="blueprint"] .wkd .w b,[data-theme="blueprint"] .whorow,[data-theme="blueprint"] .seg button,[data-theme="blueprint"] .act b,[data-theme="blueprint"] .act .n,[data-theme="blueprint"] .sh,[data-theme="blueprint"] .al-big,[data-theme="blueprint"] .al-door,[data-theme="blueprint"] .napstat .v,[data-theme="blueprint"] .momstat .v,[data-theme="blueprint"] .shrow .t b,[data-theme="blueprint"] .qwho b,[data-theme="blueprint"] .cdrow .big,[data-theme="blueprint"] .cdnum,[data-theme="blueprint"] .cdname,[data-theme="blueprint"] .cday,[data-theme="blueprint"] .backbar button,[data-theme="blueprint"] .btitle,[data-theme="blueprint"] .mrow .mnm,[data-theme="blueprint"] .dock button,[data-theme="blueprint"] .camsel button,[data-theme="blueprint"] .hchip,[data-theme="blueprint"] .grill .gn,[data-theme="blueprint"] .grill .gt,[data-theme="blueprint"] .grill .ga,[data-theme="blueprint"] .rsec{font-weight:500}
+[data-theme="blueprint"] .ai{filter:grayscale(1) brightness(1.15);opacity:.9}
+@media (prefers-reduced-motion:reduce){[data-theme="blueprint"] .ni{transition:none}}
 </style>
 </head>
 <body>
@@ -994,6 +1032,13 @@ const ICONS = {
   shoes:'<path d="M3 16v-6h6l3 3 7 1a2 2 0 0 1 2 2v1H3z"/><path d="M3 19h18"/>',
   bed:'<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  video:'<rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/>',
+  shield:'<path d="M12 3L4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V15h7v-1.1A6 6 0 0 0 12 3z"/>',
+  flag:'<path d="M5 22V4M5 4h11l-2 4 2 4H5"/>',
+  game:'<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11L21 8H6.5"/>',
   deodorant:'<rect x="7" y="9" width="10" height="12" rx="2"/><path d="M8.5 9V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V9M10 14h4"/>',
   arrived:'<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   school:'<path d="M3 10l9-6 9 6"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/><circle cx="12" cy="10.5" r="1.5"/>',
@@ -1020,6 +1065,19 @@ const store = {
 
 const theme = new URLSearchParams(location.search).get("theme") || CONFIG.theme;
 document.documentElement.dataset.theme = theme;
+// Blueprint theme: line icons instead of emoji
+const EMO = {"📅":"cal","🏥":"clock","😴":"moon","🐾":"paw","📹":"video","🏠":"home","🛡️":"shield","💡":"bulb","⭐":"flag","🎮":"game","🛒":"cart","🏫":"school","🌤️":"partly","📍":"arrived"};
+const ico = e => theme === "blueprint" && EMO[e] ? svg(EMO[e], 1.5) : e;
+if(theme === "blueprint"){
+  // strip leftover emoji from titles, buttons and messages (icons carry meaning where needed)
+  const EMOJI = /\p{Extended_Pictographic}\uFE0F?\s?/gu;
+  const clean = root => { const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while((n = w.nextNode())){ if(EMOJI.test(n.nodeValue)){ EMOJI.lastIndex = 0; n.nodeValue = n.nodeValue.replace(EMOJI, ""); } EMOJI.lastIndex = 0; } };
+  const go = () => { clean(document.body);
+    new MutationObserver(ms => ms.forEach(m => { if(m.type === "characterData") clean(m.target.parentNode || m.target); else m.addedNodes.forEach(x => clean(x.nodeType === 1 ? x : x.parentNode || x)); }))
+      .observe(document.body, {subtree:true, childList:true, characterData:true}); };
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
+}
 $("logo").innerHTML = svg("home");
 $("calIc").innerHTML = svg("cal");
 $("lockLogo").innerHTML = svg("home");
@@ -2416,7 +2474,7 @@ function summary(id){
 }
 let current = SECTIONS[0][0];
 function renderOptToggles(){ document.querySelectorAll("[data-opt]").forEach(b => { const id = b.dataset.opt, [ic, nm] = OPTIONAL[id];
-  b.hidden = SOLO >= 0; b.textContent = `${ic} ${showOpt(id) ? "Hide" : "Show"} ${nm}`; }); }
+  b.hidden = SOLO >= 0; b.textContent = `${theme === "blueprint" ? "" : ic + " "}${showOpt(id) ? "Hide" : "Show"} ${nm}`; }); }
 document.querySelectorAll("[data-opt]").forEach(b => b.addEventListener("click", () => {
   const id = b.dataset.opt, on = !showOpt(id);
   store.set("fd-show-" + id, on);
@@ -2431,15 +2489,15 @@ function navSoon(){ if(window.__navReady){ clearTimeout(navT); navT = setTimeout
 function renderNav(){
   const S = Object.fromEntries(SECTIONS.map(([id]) => [id, summary(id)]));
   const navHtml = SECTIONS.map(([id, ic, name]) => `<button type="button" class="ni${id === current ? " on" : ""}${S[id].cls === "warn" ? " warn" : ""}" data-sec="${id}" aria-current="${id === current}">
-    <span class="ic">${ic}</span><span class="nm">${esc(name)}<span class="sum">${esc(S[id].line)}</span></span><span class="chev">›</span><i class="prog"></i></button>`).join("");
+    <span class="ic">${ico(ic)}</span><span class="nm">${esc(name)}<span class="sum">${esc(S[id].line)}</span></span><span class="chev">›</span><i class="prog"></i></button>`).join("");
   const gl = gameLine();
-  const gameNav = `<button type="button" class="ni" data-game="1"><span class="ic">🎮</span><span class="nm">Sheepdog Run<span class="sum">${esc(gl)}</span></span><span class="chev">›</span></button>`;
+  const gameNav = `<button type="button" class="ni" data-game="1"><span class="ic">${ico("🎮")}</span><span class="nm">Sheepdog Run<span class="sum">${esc(gl)}</span></span><span class="chev">›</span></button>`;
   const focusedSec = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.sec : null;
   if($("nav").dataset.html !== navHtml + gameNav){ $("nav").innerHTML = navHtml + gameNav; $("nav").dataset.html = navHtml + gameNav;
     if(focusedSec){ const f = $("nav").querySelector(`[data-sec="${focusedSec}"]`); if(f) f.focus({ preventScroll:true }); } }
   const tilesHtml = SECTIONS.map(([id, ic, , short]) => `<button type="button" class="tile ${S[id].cls}" data-sec="${id}">
-    <span class="ic">${ic}</span><span class="nm">${esc(short)}</span><span class="big">${esc(S[id].big)}</span><span class="sub">${esc(S[id].sub)}</span></button>`).join("")
-    + `<button type="button" class="tile" data-game="1"><span class="ic">🎮</span><span class="nm">Game</span><span class="big">Sheepdog Run</span><span class="sub">${esc(gl)}</span></button>`;
+    <span class="ic">${ico(ic)}</span><span class="nm">${esc(short)}</span><span class="big">${esc(S[id].big)}</span><span class="sub">${esc(S[id].sub)}</span></button>`).join("")
+    + `<button type="button" class="tile" data-game="1"><span class="ic">${ico("🎮")}</span><span class="nm">Game</span><span class="big">Sheepdog Run</span><span class="sub">${esc(gl)}</span></button>`;
   if($("tiles").dataset.html !== tilesHtml){ $("tiles").innerHTML = tilesHtml; $("tiles").dataset.html = tilesHtml; }
   if(isPhone() && SOLO < 0) renderMini();
 }
@@ -2518,9 +2576,9 @@ function tellAppDock(){ try { if(window.DelgadoApp && window.DelgadoApp.setDock)
 addEventListener("resize", tellAppDock);
 function renderDock(){
   const on = document.body.classList.contains("viewing") ? current : "home";
-  const btn = ([id, ic, nm]) => `<button type="button" data-dock="${id}" class="${id === on ? "on" : ""}" aria-current="${id === on}"><span>${ic}</span>${esc(nm)}</button>`;
+  const btn = ([id, ic, nm]) => `<button type="button" data-dock="${id}" class="${id === on ? "on" : ""}" aria-current="${id === on}"><span>${ico(ic)}</span>${esc(nm)}</button>`;
   const ciOpen = !$("ciSheet").hidden;
-  const html = `<div class="dfix">${btn(["home","🏠","Home"])}<button type="button" data-dock="checkin" class="ci${ciOpen ? " on" : ""}"><span>📍</span>Check in</button></div>`
+  const html = `<div class="dfix">${btn(["home","🏠","Home"])}<button type="button" data-dock="checkin" class="ci${ciOpen ? " on" : ""}"><span>${ico("📍")}</span>Check in</button></div>`
     + `<div class="dscroll">${SECTIONS.map(([id, ic, , short]) => btn([id, ic, short === "Sebastian" ? "Nap" : short === "Countdown" ? "Count" : short === "Shopping" ? "Shop" : short])).join("")}<button type="button" data-game="1"><span>🎮</span>Game</button></div>`
     + (window.DelgadoApp ? `<div class="dfix dright"><button type="button" data-dock="app" aria-label="App settings"><i class="gear">${GEAR_SVG}</i>App</button></div>` : "");
   if($("dockIn").dataset.html !== html){
