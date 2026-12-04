@@ -675,6 +675,30 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 [data-theme="blueprint"] .dock button.on span{color:var(--accent)}
 [data-theme="blueprint"] .kpi .kv,[data-theme="blueprint"] .datechip b,[data-theme="blueprint"] .wxnow .t,[data-theme="blueprint"] .door .dk,[data-theme="blueprint"] .kh,[data-theme="blueprint"] .kh b,[data-theme="blueprint"] .task .when,[data-theme="blueprint"] .tbl th,[data-theme="blueprint"] .wkd h3,[data-theme="blueprint"] .wkd .w b,[data-theme="blueprint"] .whorow,[data-theme="blueprint"] .seg button,[data-theme="blueprint"] .act b,[data-theme="blueprint"] .act .n,[data-theme="blueprint"] .sh,[data-theme="blueprint"] .al-big,[data-theme="blueprint"] .al-door,[data-theme="blueprint"] .napstat .v,[data-theme="blueprint"] .momstat .v,[data-theme="blueprint"] .shrow .t b,[data-theme="blueprint"] .qwho b,[data-theme="blueprint"] .cdrow .big,[data-theme="blueprint"] .cdnum,[data-theme="blueprint"] .cdname,[data-theme="blueprint"] .cday,[data-theme="blueprint"] .backbar button,[data-theme="blueprint"] .btitle,[data-theme="blueprint"] .mrow .mnm,[data-theme="blueprint"] .dock button,[data-theme="blueprint"] .camsel button,[data-theme="blueprint"] .hchip,[data-theme="blueprint"] .grill .gn,[data-theme="blueprint"] .grill .gt,[data-theme="blueprint"] .grill .ga,[data-theme="blueprint"] .rsec{font-weight:500}
 [data-theme="blueprint"] .ai{filter:grayscale(1) brightness(1.15);opacity:.9}
+.ho-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.ho-card{background:var(--panel);border:1px solid rgba(237,237,237,.08);border-radius:var(--radius);padding:14px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ho-card .l{font-size:.8rem;color:var(--muted)}
+.ho-card .b{font-size:1.35rem;font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ho-card .b i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--dim)}
+.ho-card.hot .b i{background:var(--accent)}.ho-card.warn .b i{background:var(--bad)}.ho-card.warn .b{color:var(--bad)}
+.ho-card .s{font-size:.78rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ho-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.ho-mapbox{border-radius:12px;overflow:hidden;background:#03150b;margin-top:.6rem}
+.ho-mapbox svg{display:block;width:100%;height:auto;max-height:58vh}
+.ho-main>.panel{grid-column:auto}
+.ho-today{display:flex;flex-direction:column}
+.ho-list{margin:.5rem 0 .8rem;display:flex;flex-direction:column}
+.ho-row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid rgba(237,237,237,.06);font-size:.9rem}
+.ho-row:last-child{border-bottom:0}
+.ho-row .t{width:4.6rem;flex:none;color:var(--dim);font-size:.82rem}
+.ho-empty{color:var(--dim);font-size:.9rem;padding:8px 0}
+.ho-today .btn{margin-top:auto}
+.ho-phone{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.ho-phone[hidden]{display:none}
+.ho-phone .ho-cards{grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.ho-phone .ho-card{padding:12px 14px}.ho-phone .ho-card .b{font-size:1.1rem}
+.ho-phone .ho-mapbox{margin:0}
+@media(max-width:1100px){.ho-cards{grid-template-columns:1fr 1fr}.ho-main{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){[data-theme="blueprint"] .ni{transition:none}}
 </style>
 </head>
@@ -781,9 +805,24 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 
     <div class="shell">
       <nav class="panel navcol" id="navcol" aria-label="Sections"><div class="nav" id="nav"></div></nav>
+      <div class="ho-phone" id="hoPhone" hidden></div>
       <div class="tiles" id="tiles"></div>
       <div class="stage" id="stage">
         <div class="backbar" id="backbar"><button type="button" id="backBtn">‹ Home</button><div class="btitle" id="stageTitle"></div></div>
+      <div class="view" data-view="home">
+    <div class="ho-cards" id="hoCards"></div>
+    <div class="ho-main">
+      <section class="panel ho-map" aria-label="House map">
+        <div class="ph"><div><div class="pt">House map</div><div class="ps" id="hoMapSub"></div></div></div>
+        <div id="hoMap" class="ho-mapbox"></div>
+      </section>
+      <section class="panel ho-today" aria-label="Today">
+        <div class="pt">Today</div>
+        <div id="hoToday" class="ho-list"></div>
+        <button type="button" class="btn" id="hoPerim">Perimeter check</button>
+      </section>
+    </div>
+      </div>
       <div class="view" data-view="school">
     <section class="panel s8 am checklist">
       <div class="ph"><div><div class="pt" id="clTitle">School tracker</div><div class="ps">Ticks itself from their iPhones — or tap to tick</div></div><span class="tag good" id="clTotal"></span></div>
@@ -2396,8 +2435,9 @@ const OPTIONAL = { school:["🏫","school tracker"], shop:["🛒","shopping list
 const showOpt = id => (id === "school" && SOLO >= 0) || store.get("fd-show-" + id) === true;
 const showSchool = () => showOpt("school");
 const NOT_IN_MENU = ["weather"];
-const buildSections = () => ALL_SECTIONS.filter(([id]) => !NOT_IN_MENU.includes(id) && (!OPTIONAL[id] || showOpt(id)));
+const buildSections = () => ALL_SECTIONS.filter(([id]) => !NOT_IN_MENU.includes(id) && (!OPTIONAL[id] || showOpt(id)) && (id !== "home" || theme === "blueprint"));
 const ALL_SECTIONS = [
+  ["home","🏠","Home","Home"],
   ["school","🏫","School tracker","School"],
   ["calendar","📅","Calendar","Calendar"],
   ["mom","🏥","Mom's schedule","Mom"],
@@ -2469,6 +2509,7 @@ function summary(id){
     const siren = d.alarmAt && d.mode !== "off", open = ((d.doors && d.doors.list) || []).filter(x => x.open).map(x => x.name);
     return { line: siren ? "🚨 ALARM" : alName(d.mode) + (open.length ? " · open: " + open.join(", ") : ""), big: siren ? "ALARM" : d.mode === "off" ? "Off" : "Armed",
              sub: open.length ? "Open: " + open.join(", ") : "All doors closed", cls: siren ? "warn" : d.mode !== "off" ? "hot" : "" }; }
+  if(id === "home"){ return { line:"Alarm, house map and today", big:"", sub:"", cls:"" }; }
   if(id === "countdown"){ const n = txt("#kCd"), t = txt("#kCdTag"); return { line: t ? `${n} to ${t}` : "Nothing set", big: n, sub: t ? "to " + t : "Add one", cls:"" }; }
   return { line:"", big:"", sub:"", cls:"" };
 }
@@ -2495,11 +2536,12 @@ function renderNav(){
   const focusedSec = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.sec : null;
   if($("nav").dataset.html !== navHtml + gameNav){ $("nav").innerHTML = navHtml + gameNav; $("nav").dataset.html = navHtml + gameNav;
     if(focusedSec){ const f = $("nav").querySelector(`[data-sec="${focusedSec}"]`); if(f) f.focus({ preventScroll:true }); } }
-  const tilesHtml = SECTIONS.map(([id, ic, , short]) => `<button type="button" class="tile ${S[id].cls}" data-sec="${id}">
+  const tilesHtml = SECTIONS.filter(([id]) => id !== "home").map(([id, ic, , short]) => `<button type="button" class="tile ${S[id].cls}" data-sec="${id}">
     <span class="ic">${ico(ic)}</span><span class="nm">${esc(short)}</span><span class="big">${esc(S[id].big)}</span><span class="sub">${esc(S[id].sub)}</span></button>`).join("")
     + `<button type="button" class="tile" data-game="1"><span class="ic">${ico("🎮")}</span><span class="nm">Game</span><span class="big">Sheepdog Run</span><span class="sub">${esc(gl)}</span></button>`;
   if($("tiles").dataset.html !== tilesHtml){ $("tiles").innerHTML = tilesHtml; $("tiles").dataset.html = tilesHtml; }
   if(isPhone() && SOLO < 0) renderMini();
+  renderHome();
 }
 const isPhone = () => matchMedia("(max-width:699px)").matches;
 /* ---------- Sheepdog Run (game.html) ---------- */
@@ -2529,7 +2571,8 @@ function showSection(id, opts = {}){
   if(id === "door"){ renderDoor(); pullVisitors(); pullCam(); pullStatus(); }
   else if(window.HOUSE && HOUSE.liveOn) stopLive();
   if(id === "lights"){ shellyStatus(); wledStatus(); }
-  if(id === "alarm" || id === "house") pullAlarm();
+  if(id === "alarm" || id === "house" || id === "home") pullAlarm();
+  if(id === "home"){ renderHome.key = ""; renderHome(); }
   if(!opts.keepScroll) $("stage").scrollTop = 0;
   if(isPhone() && opts.open){
     const wasViewing = document.body.classList.contains("viewing");
@@ -2579,7 +2622,7 @@ function renderDock(){
   const btn = ([id, ic, nm]) => `<button type="button" data-dock="${id}" class="${id === on ? "on" : ""}" aria-current="${id === on}"><span>${ico(ic)}</span>${esc(nm)}</button>`;
   const ciOpen = !$("ciSheet").hidden;
   const html = `<div class="dfix">${btn(["home","🏠","Home"])}<button type="button" data-dock="checkin" class="ci${ciOpen ? " on" : ""}"><span>${ico("📍")}</span>Check in</button></div>`
-    + `<div class="dscroll">${SECTIONS.map(([id, ic, , short]) => btn([id, ic, short === "Sebastian" ? "Nap" : short === "Countdown" ? "Count" : short === "Shopping" ? "Shop" : short])).join("")}<button type="button" data-game="1"><span>🎮</span>Game</button></div>`
+    + `<div class="dscroll">${SECTIONS.filter(([id]) => id !== "home").map(([id, ic, , short]) => btn([id, ic, short === "Sebastian" ? "Nap" : short === "Countdown" ? "Count" : short === "Shopping" ? "Shop" : short])).join("")}<button type="button" data-game="1"><span>🎮</span>Game</button></div>`
     + (window.DelgadoApp ? `<div class="dfix dright"><button type="button" data-dock="app" aria-label="App settings"><i class="gear">${GEAR_SVG}</i>App</button></div>` : "");
   if($("dockIn").dataset.html !== html){
     const keep = $("dockIn").querySelector(".dscroll"), x = keep ? keep.scrollLeft : 0;
@@ -2855,6 +2898,51 @@ function renderHouse(){
   $("hmRows").innerHTML = wide ? "" : col("DOORS", r.doors) + col("MOTION", r.motion) + col("PEOPLE", r.people);
   $("hmSub").textContent = st.stale > 120000 ? "⚠️ The TV hasn't sent the house lately — motion and rooms will show once it checks in" : "";
 }
+/* ---------- Home overview (Blueprint): status cards, house map, today ---------- */
+function homeCards(){
+  const d = (typeof ALARM !== "undefined" && ALARM.st) || null, out = [];
+  if(d){
+    const siren = !!d.alarmAt && d.mode !== "off", list = (d.doors && d.doors.list) || [], open = list.filter(x => x.open).map(x => x.name);
+    out.push({ l:"Alarm", b: siren ? "Alarm going off" : alName(d.mode), s: d.mode === "off" ? "Not armed" : "Watching " + list.length + " doors", c: siren ? "warn" : d.mode !== "off" ? "hot" : "" });
+    out.push({ l:"Doors", b: open.length ? open.length + " open" : "All closed", s: open.length ? open.join(", ") : list.map(x => x.name).join(", ") || "No sensors yet", c: open.length ? "warn" : "" });
+  } else {
+    out.push({ l:"Alarm", b:"Checking", s:"Waiting for the TV", c:"" }, { l:"Doors", b:"Checking", s:"Waiting for the TV", c:"" });
+  }
+  const p = summary("pets"), n = summary("nap");
+  out.push({ l:"Pets", b:p.big || "—", s:p.sub || "", c:"" }, { l:"Sebastian", b:n.big || "—", s:n.sub || "", c:"" });
+  return out.map(x => `<div class="ho-card ${x.c}"><span class="l">${esc(x.l)}</span><span class="b"><i></i>${esc(x.b)}</span><span class="s">${esc(x.s)}</span></div>`).join("");
+}
+function homeToday(){
+  const now = new Date(), ev = [];
+  dayLogs(now).forEach(e => {
+    if(ACTS[e.type]) ev.push([e.ts, ACTS[e.type].short + (e.who ? " · " + e.who : "")]);
+    else if(e.type === "nap") ev.push([e.ts, e.end ? "Nap · " + Math.round((e.end - e.ts) / 60000) + " min" : "Nap started"]);
+  });
+  (typeof VISITORS !== "undefined" ? VISITORS : []).filter(v => ymd(new Date(v.ts)) === ymd(now)).forEach(v => ev.push([v.ts, v.kind === "ring" ? "Doorbell rang" : "Someone at the door"]));
+  ev.sort((a, b) => b[0] - a[0]);
+  return ev.length ? ev.slice(0, 7).map(([t, x]) => `<div class="ho-row"><span class="t">${tstr(t)}</span><span>${esc(x)}</span></div>`).join("") : `<div class="ho-empty">Nothing logged yet today</div>`;
+}
+function renderHome(){
+  if(theme !== "blueprint" || !$("hoCards")) return;
+  const phone = isPhone(); let st = null;
+  try { st = window.houseMap && typeof ALARM !== "undefined" && ALARM ? houseState() : null; } catch(e) { st = null; }
+  const vis = typeof VISITORS !== "undefined" && VISITORS ? VISITORS : [];
+  const key = JSON.stringify([phone, current, typeof ALARM !== "undefined" && ALARM ? ALARM.st : null, dayLogs(new Date()).length, vis.length && vis[0].ts, st && [st.mode, st.phase, st.doors, st.motion, st.people, st.cams, st.stale > 120000]]);
+  if(key === renderHome.key) return;
+  renderHome.key = key;
+  const cards = homeCards(), map = st ? houseMap(st, { panel:true }) : `<div class="ho-empty" style="padding:2rem">Waiting for the TV to send the house</div>`;
+  const sub = !st ? "" : st.stale > 120000 ? "The TV hasn't sent the house lately" : (st.motion || []).filter(m => m.motion).length ? "Motion now: " + st.motion.filter(m => m.motion).map(m => m.name).join(", ") : "No motion right now";
+  if(phone){
+    $("hoPhone").hidden = false;
+    $("hoPhone").innerHTML = `<div class="ho-cards">${cards}</div><div class="ho-mapbox">${map}</div>`;
+  } else {
+    $("hoPhone").hidden = true;
+    if(current !== "home") return;
+    $("hoCards").innerHTML = cards; $("hoMap").innerHTML = map; $("hoMapSub").textContent = sub; $("hoToday").innerHTML = homeToday();
+  }
+}
+$("hoPerim").addEventListener("click", () => { touched(); showSection("door"); const b = $("perimBtn"); if(b) b.click(); });
+setInterval(renderHome, 15000);
 function alDots(){ $("alDots").textContent = ALARM.pin ? "●".repeat(ALARM.pin.length) : "– – – –"; }
 $("alPad").innerHTML = ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].map(k => `<button type="button" class="btn${k === "✓" ? " primary" : ""}" data-k="${k}">${k}</button>`).join("");
 $("alPad").addEventListener("click", async e => {
