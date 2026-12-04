@@ -129,6 +129,38 @@
       });
     });
 
+    // table tucked under the basement (TV alarm screen), so the map stays big
+    if (opt.panel === "inset") {
+      var pres0 = st.presence || {};
+      o.push('<rect x="430" y="440" width="290" height="208" rx="12" fill="#151917" stroke="#ededed" stroke-opacity=".08"/>');
+      var ly = 466;
+      o.push('<text x="446" y="' + ly + '" class="t" font-size="12" fill="' + SEC + '">Doors</text>'); ly += 20;
+      (doorList.length ? doorList : [{ name: "Looking" }]).slice(0, 4).forEach(function (d) {
+        var c = d.open == null ? MUTED : d.open ? RED : G;
+        o.push('<circle cx="451" cy="' + (ly - 4) + '" r="4.5" fill="' + c + '"/><text x="462" y="' + ly + '" class="t" font-size="12" fill="' + (d.open ? RED : TXT) + '">' + esc(d.name) + (d.open ? ' · open' : '') + '</text>');
+        ly += 19;
+      });
+      ly += 8;
+      o.push('<text x="446" y="' + ly + '" class="t" font-size="12" fill="' + SEC + '">Motion</text>'); ly += 20;
+      (st.motion || []).slice(0, 2).forEach(function (m) {
+        var c = !m.online ? "#4a4a4e" : m.motion ? AMBER : MUTED;
+        o.push('<rect x="446" y="' + (ly - 9) + '" width="9" height="9" rx="2" fill="' + c + '"/><text x="462" y="' + ly + '" class="t" font-size="12" fill="' + (m.motion && m.online ? AMBER : TXT) + '">' + esc(m.name) + (!m.online ? ' · offline' : m.motion ? ' · motion' : '') + '</text>');
+        ly += 19;
+      });
+      o.push('<line x1="578" y1="454" x2="578" y2="634" stroke="#ededed" stroke-opacity=".08"/>');
+      var ry = 466;
+      o.push('<text x="592" y="' + ry + '" class="t" font-size="12" fill="' + SEC + '">People</text>'); ry += 22;
+      ["Dad", "Mom", "Julien", "Vinny"].forEach(function (n) {
+        var room = "", c = COLORS[n];
+        (st.people || []).forEach(function (p) { if (p.name === n) room = roomOf(p.room); });
+        var pr = pres0[n], home = !pr || pr.home !== false;
+        var txt = room ? room : pr ? (home ? "home" : "away") + (pr.since ? " · " + ago(pr.since, now) : "") : "—";
+        o.push(room ? '<circle cx="597" cy="' + (ry - 4) + '" r="5.5" fill="' + c[0] + '"/>' : '<circle cx="597" cy="' + (ry - 4) + '" r="5" fill="none" stroke="' + (home ? c[0] : "#4a4a4e") + '" stroke-width="1.5"/>');
+        o.push('<text x="609" y="' + ry + '" class="t" font-size="12" fill="' + TXT + '">' + n + '</text><text x="609" y="' + (ry + 14) + '" class="t" font-size="11" fill="' + MUTED + '">' + esc(txt) + '</text>');
+        ry += 36;
+      });
+    }
+
     // side list
     if (panel) {
       o.push('<rect x="730" y="102" width="240" height="520" rx="12" fill="#151917" stroke="#ededed" stroke-opacity=".08"/>');
