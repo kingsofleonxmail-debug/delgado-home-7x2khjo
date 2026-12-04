@@ -31,12 +31,13 @@ import kotlin.concurrent.thread
 
 /** One simple screen: family code, whose phone this is, and Mom's work alerts. */
 class SettingsActivity : Activity() {
-    private val cBg = Color.parseColor("#080D1B")
-    private val cPanel = Color.parseColor("#131D36")
-    private val cLine = Color.parseColor("#26355A")
-    private val cText = Color.parseColor("#E8EEFB")
-    private val cMuted = Color.parseColor("#8A98B8")
-    private val cAccent = Color.parseColor("#22D3EE")
+    // Blueprint look (Dec 2026), same as the dashboard: graphite, one green accent
+    private val cBg = Color.parseColor("#141415")
+    private val cPanel = Color.parseColor("#19191B")
+    private val cLine = Color.parseColor("#29292C")
+    private val cText = Color.parseColor("#EDEDED")
+    private val cMuted = Color.parseColor("#A1A1A6")
+    private val cAccent = Color.parseColor("#5DD39E")
 
     private lateinit var keyStatus: TextView
     private lateinit var workStatus: TextView
@@ -60,6 +61,7 @@ class SettingsActivity : Activity() {
         }
         val scroll = ScrollView(this).apply { setBackgroundColor(cBg); addView(col) }
         setContentView(scroll)
+        scroll.post { tintControls(scroll) }
 
         col.addView(title("Delgado Family settings", 22f))
 
@@ -72,7 +74,7 @@ class SettingsActivity : Activity() {
             hint = "Family code"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(cText); setHintTextColor(cMuted)
-            background = box(Color.parseColor("#080D1B"), cLine)
+            background = box(Color.parseColor("#0F0F10"), cLine)
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         codeCard.addView(codeInput, lp(top = 10))
@@ -207,7 +209,7 @@ class SettingsActivity : Activity() {
         val ciNote = EditText(this).apply {
             hint = "Add a note (optional)"
             setTextColor(cText); setHintTextColor(cMuted)
-            background = box(Color.parseColor("#080D1B"), cLine)
+            background = box(Color.parseColor("#0F0F10"), cLine)
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         ciCard.addView(ciNote, lp(top = 10))
@@ -356,14 +358,15 @@ class SettingsActivity : Activity() {
 
     // ---------- tiny UI helpers ----------
     private fun title(s: String, size: Float) = TextView(this).apply {
-        text = s; textSize = size; setTextColor(cText); setTypeface(typeface, Typeface.BOLD)
+        text = s; textSize = size; setTextColor(cText); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    private fun label(s: String) = TextView(this).apply {
-        text = s; textSize = 11f; setTextColor(cMuted); letterSpacing = 0.12f; setTypeface(typeface, Typeface.BOLD)
+    private fun label(s: String) = TextView(this).apply {      // sentence case: "FAMILY CODE" -> "Family code"
+        text = s.lowercase().replaceFirstChar { it.uppercase() }; textSize = 15f; setTextColor(cText)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    private fun small(s: String) = TextView(this).apply { text = s; textSize = 13f; setTextColor(cMuted); setPadding(0, dp(4), 0, 0) }
+    private fun small(s: String) = TextView(this).apply { text = s; textSize = 14f; setTextColor(cMuted); setLineSpacing(0f, 1.15f); setPadding(0, dp(4), 0, 0) }
     private fun box(fill: Int, stroke: Int) = GradientDrawable().apply {
-        setColor(fill); setStroke(dp(1), stroke); cornerRadius = dp(10).toFloat()
+        setColor(fill); setStroke(dp(1), stroke); cornerRadius = dp(14).toFloat()
     }
     private fun card(parent: LinearLayout): LinearLayout {
         val c = LinearLayout(this).apply {
@@ -375,9 +378,24 @@ class SettingsActivity : Activity() {
         return c
     }
     private fun button(s: String, onClick: () -> Unit) = Button(this).apply {
-        text = s; isAllCaps = false; setTextColor(cAccent); gravity = Gravity.CENTER
-        background = box(Color.parseColor("#1A22D3EE"), Color.parseColor("#9922D3EE"))
+        text = s; isAllCaps = false; setTextColor(cText); gravity = Gravity.CENTER; textSize = 15f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        stateListAnimator = null
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.parseColor("#33FFFFFF")),
+            GradientDrawable().apply { setColor(Color.parseColor("#232325")); setStroke(dp(1), Color.parseColor("#1FEDEDED")); cornerRadius = dp(10).toFloat() }, null)
+        minHeight = dp(48)
         setOnClickListener { onClick() }
+    }
+    /** Switches and radio buttons in the accent green, so on/off reads at a glance. */
+    private fun tintControls(v: View) {
+        val on = android.R.attr.state_checked
+        val sw = android.content.res.ColorStateList(arrayOf(intArrayOf(on), intArrayOf()), intArrayOf(cAccent, Color.parseColor("#85858B")))
+        val tr = android.content.res.ColorStateList(arrayOf(intArrayOf(on), intArrayOf()), intArrayOf(Color.parseColor("#665DD39E"), Color.parseColor("#3A3A3D")))
+        when (v) {
+            is Switch -> { v.thumbTintList = sw; v.trackTintList = tr }
+            is RadioButton -> v.buttonTintList = sw
+            is android.view.ViewGroup -> for (i in 0 until v.childCount) tintControls(v.getChildAt(i))
+        }
     }
     private fun lp(top: Int = 0) = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(top) }
 }
