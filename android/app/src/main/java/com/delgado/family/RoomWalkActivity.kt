@@ -24,12 +24,12 @@ import kotlin.concurrent.thread
  */
 class RoomWalkActivity : Activity() {
     private val rooms = listOf("Living room", "Dining room", "Kitchen", "Basement", "Master bedroom")
-    private val cBg = Color.parseColor("#080D1B")
-    private val cText = Color.parseColor("#E8EEFB")
-    private val cMuted = Color.parseColor("#8A98B8")
-    private val cAccent = Color.parseColor("#22D3EE")
-    private val cGood = Color.parseColor("#4ADE80")
-    private val cBad = Color.parseColor("#FBBF24")
+    private val cBg = Color.parseColor("#141415")
+    private val cText = Color.parseColor("#EDEDED")
+    private val cMuted = Color.parseColor("#A1A1A6")
+    private val cAccent = Color.parseColor("#5DD39E")
+    private val cGood = Color.parseColor("#4CC38A")
+    private val cBad = Color.parseColor("#E8A23A")
 
     private val ui = Handler(Looper.getMainLooper())
     private var step = 0
@@ -179,7 +179,7 @@ class RoomWalkActivity : Activity() {
         setTextColor(if (primary) cBg else cAccent)
         background = GradientDrawable().apply {
             cornerRadius = dp(12).toFloat()
-            if (primary) setColor(cAccent) else { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.parseColor("#9922D3EE")) }
+            if (primary) setColor(cAccent) else { setColor(Color.TRANSPARENT); setStroke(dp(1), Color.parseColor("#995DD39E")) }
         }
         setOnClickListener { onClick() }
     }

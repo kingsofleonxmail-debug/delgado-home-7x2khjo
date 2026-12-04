@@ -28,13 +28,13 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.parseColor("#080D1B")
-        window.navigationBarColor = Color.parseColor("#080D1B")
+        window.statusBarColor = Color.parseColor("#141415")
+        window.navigationBarColor = Color.parseColor("#141415")
 
         val root = FrameLayout(this)
-        root.setBackgroundColor(Color.parseColor("#080D1B"))
+        root.setBackgroundColor(Color.parseColor("#141415"))
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#080D1B"))
+        web.setBackgroundColor(Color.parseColor("#141415"))
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false   // lets the daily briefing play its voice
@@ -86,12 +86,12 @@ class MainActivity : Activity() {
         val gear = TextView(this).apply {
             text = "⚙"
             textSize = 20f
-            setTextColor(Color.parseColor("#22D3EE"))
+            setTextColor(Color.parseColor("#5DD39E"))
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#E6131D36"))
-                setStroke(2, Color.parseColor("#2622D3EE"))
+                setColor(Color.parseColor("#E619191B"))
+                setStroke(2, Color.parseColor("#1FEDEDED"))
             }
             contentDescription = "Settings"
             setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
