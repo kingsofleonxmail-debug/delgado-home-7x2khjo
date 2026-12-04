@@ -1043,7 +1043,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
     </div>
   </main>
 
-  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.0</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
+  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.1</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
 </div>
 
 <script src="house-map.js"></script>
@@ -2933,11 +2933,8 @@ function renderHome(){
   renderHome.key = key;
   const cards = homeCards(), map = st ? houseMap(st, { panel: !phone, clean: true }) : `<div class="ho-empty" style="padding:2rem">Waiting for the TV to send the house</div>`;
   const sub = !st ? "" : st.stale > 120000 ? "The TV hasn't sent the house lately" : (st.motion || []).filter(m => m.motion).length ? "Motion now: " + st.motion.filter(m => m.motion).map(m => m.name).join(", ") : "No motion right now";
-  if(phone){
-    $("hoPhone").hidden = false;
-    $("hoPhone").innerHTML = `<div class="ho-cards">${cards}</div><div class="ho-mapbox">${map}</div>`;
-  } else {
-    $("hoPhone").hidden = true;
+  $("hoPhone").hidden = true;             // phones: the tiles already carry alarm, doors, house, pets and naps
+  if(!phone){
     if(current !== "home") return;
     $("hoCards").innerHTML = cards; $("hoMap").innerHTML = map; $("hoMapSub").textContent = sub; $("hoToday").innerHTML = homeToday();
   }
