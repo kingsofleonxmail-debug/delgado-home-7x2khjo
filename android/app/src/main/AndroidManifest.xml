@@ -116,5 +116,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pets_widget_info" />
         </receiver>
+        <receiver android:name=".StatusWidget" android:exported="false" android:label="Home status">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.delgado.family.STATUS_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/status_widget_info" />
+        </receiver>
     </application>
 </manifest>

@@ -50,6 +50,7 @@ object Widgets {
         DashboardWidget.draw(app, json, offline)
         drawNap(app, json, null)
         drawPets(app, json, null)
+        StatusWidget.refreshNow(app)
     }
 
     // ---------- data helpers ----------

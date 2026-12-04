@@ -3,4 +3,5 @@
     <string name="widget_desc">School tracker, Mom\'s shift, naps and bins at a glance</string>
     <string name="nap_desc">Start and end Sebastian\'s nap with one tap</string>
     <string name="pets_desc">Log fed dog, fed cat, dogs out and litterbox</string>
+    <string name="status_widget_desc">TV, Pablo, alerts, lights and camera batteries at a glance</string>
 </resources>
