@@ -1043,7 +1043,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
     </div>
   </main>
 
-  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.2</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
+  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.3</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
 </div>
 
 <script src="house-map.js"></script>
@@ -1105,6 +1105,7 @@ const store = {
 
 const theme = new URLSearchParams(location.search).get("theme") || CONFIG.theme;
 document.documentElement.dataset.theme = theme;
+if(theme === "blueprint"){ const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = "#141415"; }   // browser bar matches
 // Blueprint theme: line icons instead of emoji
 const EMO = {"📅":"cal","🏥":"clock","😴":"moon","🐾":"paw","📹":"video","🏠":"home","🛡️":"shield","💡":"bulb","⭐":"flag","🎮":"game","🛒":"cart","🏫":"school","🌤️":"partly","📍":"arrived"};
 const ico = e => theme === "blueprint" && EMO[e] ? svg(EMO[e], 1.5) : e;
