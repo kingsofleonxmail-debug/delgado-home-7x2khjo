@@ -683,7 +683,8 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 .ho-card.hot .b i{background:var(--accent)}.ho-card.warn .b i{background:var(--bad)}.ho-card.warn .b{color:var(--bad)}
 .ho-card .s{font-size:.78rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ho-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
-.ho-mapbox{border-radius:12px;overflow:hidden;background:#03150b;margin-top:.6rem}
+.ho-mapbox{border-radius:12px;overflow:hidden;background:#0f1311;margin-top:.6rem}
+[data-theme="blueprint"] .hm-box{background:#0f1311!important}
 .ho-mapbox svg{display:block;width:100%;height:auto;max-height:58vh}
 .ho-main>.panel{grid-column:auto}
 .ho-today{display:flex;flex-direction:column}
@@ -976,7 +977,7 @@ body.scrolled .slimbar{transform:none;visibility:visible}
       </div>
       <div class="view" data-view="house">
     <section class="panel" style="padding:.6rem">
-      <div id="hmMap" style="border-radius:14px;overflow:hidden;background:#03150b"></div>
+      <div id="hmMap" class="hm-box" style="border-radius:14px;overflow:hidden;background:#03150b"></div>
       <div class="hm-rows" id="hmRows"></div>
       <div class="ps" id="hmSub" style="margin-top:.4rem"></div>
     </section>
@@ -2893,7 +2894,7 @@ function renderHouse(){
   const key = JSON.stringify([wide, st.mode, st.phase, st.secs, st.time, st.doors, st.motion, st.people, st.presence, st.cams, st.stale > 120000]);
   if(key === renderHouse.key) return;            // redrawing restarts the glow animations: only when something changed
   renderHouse.key = key;
-  $("hmMap").innerHTML = houseMap(st, { panel: wide });
+  $("hmMap").innerHTML = houseMap(st, { panel: wide, clean: theme === "blueprint" });
   const r = houseMap.rows(st), col = (t, rows) => `<div class="hm-col"><b>${t}</b>${rows.map(x => `<div class="r"><span>${x[0]} ${esc(x[1])}</span><span>${esc(x[2])}</span></div>`).join("") || "<div class='r'>—</div>"}</div>`;
   $("hmRows").innerHTML = wide ? "" : col("DOORS", r.doors) + col("MOTION", r.motion) + col("PEOPLE", r.people);
   $("hmSub").textContent = st.stale > 120000 ? "⚠️ The TV hasn't sent the house lately — motion and rooms will show once it checks in" : "";
@@ -2930,7 +2931,7 @@ function renderHome(){
   const key = JSON.stringify([phone, current, typeof ALARM !== "undefined" && ALARM ? ALARM.st : null, dayLogs(new Date()).length, vis.length && vis[0].ts, st && [st.mode, st.phase, st.doors, st.motion, st.people, st.cams, st.stale > 120000]]);
   if(key === renderHome.key) return;
   renderHome.key = key;
-  const cards = homeCards(), map = st ? houseMap(st, { panel:true }) : `<div class="ho-empty" style="padding:2rem">Waiting for the TV to send the house</div>`;
+  const cards = homeCards(), map = st ? houseMap(st, { panel: !phone, clean: true }) : `<div class="ho-empty" style="padding:2rem">Waiting for the TV to send the house</div>`;
   const sub = !st ? "" : st.stale > 120000 ? "The TV hasn't sent the house lately" : (st.motion || []).filter(m => m.motion).length ? "Motion now: " + st.motion.filter(m => m.motion).map(m => m.name).join(", ") : "No motion right now";
   if(phone){
     $("hoPhone").hidden = false;
