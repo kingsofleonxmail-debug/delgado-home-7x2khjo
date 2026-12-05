@@ -12,7 +12,7 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /**
- * Home status (4 × 2, Dec 2026): one line that says "All 8 good" or names the problem, then the house
+ * Home status + split-flap clock (4 × 3, Dec 2026): a ticking flip-style clock (TextClock, in the layout), then one line that says "All 8 good" or names the problem, then the house
  * (TV, Pablo, alerts, lights) on the left and the cameras with battery on the right. Same data and colors
  * as the dashboard's Home status card. Tap opens the app.
  */
@@ -134,7 +134,7 @@ class StatusWidget : AppWidgetProvider() {
                 head = "All ${all.size} good"
                 val low = cams.filter { it.value.endsWith("%") }.minByOrNull { it.value.removeSuffix("%").toIntOrNull() ?: 100 }
                 sub = listOfNotNull(if (lOn == false) "Lights off" else null,
-                    low?.let { "lowest battery ${it.name.removeSuffix(" cam")} ${it.value}" }).joinToString(" · ").ifEmpty { "Everything is online" }
+                    low?.let { "lowest ${it.name.removeSuffix(" cam")} ${it.value}" }).joinToString(" · ").ifEmpty { "Everything is online" }
                 dot = GREEN
             }
             v.setInt(R.id.s_dot, "setColorFilter", dot)
