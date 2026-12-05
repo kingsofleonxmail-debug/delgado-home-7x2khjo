@@ -2,5 +2,5 @@
 <!-- Split-flap tile: lighter top half, darker bottom half (the split line is drawn over the digits in the layout). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape android:shape="rectangle"><solid android:color="#FF1B1B1D" /><corners android:radius="9dp" /></shape></item>
-    <item android:bottom="40dp"><shape android:shape="rectangle"><solid android:color="#FF242426" /><corners android:topLeftRadius="9dp" android:topRightRadius="9dp" /></shape></item>
+    <item android:bottom="46dp"><shape android:shape="rectangle"><solid android:color="#FF242426" /><corners android:topLeftRadius="9dp" android:topRightRadius="9dp" /></shape></item>
 </layer-list>

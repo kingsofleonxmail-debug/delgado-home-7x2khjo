@@ -71,6 +71,7 @@ class StatusWidget : AppWidgetProvider() {
             if (d == null) {
                 v.setInt(R.id.s_dot, "setColorFilter", GREY)
                 v.setTextViewText(R.id.s_head, "Home status")
+                v.setTextColor(R.id.s_head, 0xFFEDEDED.toInt())
                 v.setTextViewText(R.id.s_sub, if (Prefs.key(ctx).isEmpty()) "Open the app and enter the family code" else "Can't reach the family server")
                 v.setTextViewText(R.id.s_age, "")
                 for (i in 0 until 8) v.setViewVisibility(ROWS[i], View.INVISIBLE)
@@ -139,6 +140,7 @@ class StatusWidget : AppWidgetProvider() {
             }
             v.setInt(R.id.s_dot, "setColorFilter", dot)
             v.setTextViewText(R.id.s_head, head)
+            v.setTextColor(R.id.s_head, if (dot == GREEN) 0xFF6EE7B7.toInt() else 0xFFEDEDED.toInt())
             v.setTextViewText(R.id.s_sub, sub)
             v.setTextViewText(R.id.s_age, if (tv == null) "" else ago(now - tvAt))
             v.setInt(R.id.s_root, "setBackgroundResource", if (bad.isNotEmpty()) R.drawable.status_bg_alert else R.drawable.status_bg)
