@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget weather scene: fog. Plays forever behind the flip clock (runs inside a ProgressBar, the widget-safe way to animate). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
+            <group android:name="f0"><path android:fillColor="#FFFFFF" android:fillAlpha="0.05" android:pathData="M26.0,40.0 h208.0 a6.0,6.0 0 0,1 0,12 h-208.0 a6.0,6.0 0 0,1 0,-12 z M486.0,40.0 h208.0 a6.0,6.0 0 0,1 0,12 h-208.0 a6.0,6.0 0 0,1 0,-12 z M-434.0,40.0 h208.0 a6.0,6.0 0 0,1 0,12 h-208.0 a6.0,6.0 0 0,1 0,-12 z " /></group>
+            <group android:name="f1"><path android:fillColor="#FFFFFF" android:fillAlpha="0.06" android:pathData="M58.0,110.0 h244.0 a8.0,8.0 0 0,1 0,16 h-244.0 a8.0,8.0 0 0,1 0,-16 z M518.0,110.0 h244.0 a8.0,8.0 0 0,1 0,16 h-244.0 a8.0,8.0 0 0,1 0,-16 z M-402.0,110.0 h244.0 a8.0,8.0 0 0,1 0,16 h-244.0 a8.0,8.0 0 0,1 0,-16 z " /></group>
+            <group android:name="f2"><path android:fillColor="#FFFFFF" android:fillAlpha="0.05" android:pathData="M86.0,190.0 h188.0 a6.0,6.0 0 0,1 0,12 h-188.0 a6.0,6.0 0 0,1 0,-12 z M546.0,190.0 h188.0 a6.0,6.0 0 0,1 0,12 h-188.0 a6.0,6.0 0 0,1 0,-12 z M-374.0,190.0 h188.0 a6.0,6.0 0 0,1 0,12 h-188.0 a6.0,6.0 0 0,1 0,-12 z " /></group>
+            <group android:name="f3"><path android:fillColor="#FFFFFF" android:fillAlpha="0.04" android:pathData="M115.0,240.0 h230.0 a5.0,5.0 0 0,1 0,10 h-230.0 a5.0,5.0 0 0,1 0,-10 z M575.0,240.0 h230.0 a5.0,5.0 0 0,1 0,10 h-230.0 a5.0,5.0 0 0,1 0,-10 z M-345.0,240.0 h230.0 a5.0,5.0 0 0,1 0,10 h-230.0 a5.0,5.0 0 0,1 0,-10 z " /></group>
+        </vector>
+    </aapt:attr>
+    <target android:name="f0"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="0" android:valueTo="-460" android:duration="40000" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear" android:valueType="floatType" /></set></aapt:attr></target>
+    <target android:name="f1"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="0" android:valueTo="460" android:duration="55000" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear" android:valueType="floatType" /></set></aapt:attr></target>
+    <target android:name="f2"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="0" android:valueTo="-460" android:duration="45000" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear" android:valueType="floatType" /></set></aapt:attr></target>
+    <target android:name="f3"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="0" android:valueTo="460" android:duration="60000" android:repeatCount="infinite" android:repeatMode="restart" android:interpolator="@android:interpolator/linear" android:valueType="floatType" /></set></aapt:attr></target>
+</animated-vector>

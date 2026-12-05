@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget weather scene: sun. Plays forever behind the flip clock (runs inside a ProgressBar, the widget-safe way to animate). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
+            <group android:name="halo" android:pivotX="262" android:pivotY="54">
+                <path android:fillColor="#FFB86B" android:fillAlpha="0.050" android:pathData="M196.0,54.0 a66,66 0 1,0 132,0 a66,66 0 1,0 -132,0 " />
+                <path android:fillColor="#FFB86B" android:fillAlpha="0.070" android:pathData="M216.0,54.0 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 " />
+            </group>
+            <path android:fillColor="#FFC37F" android:fillAlpha="0.300" android:pathData="M236.0,54.0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0 " />
+        </vector>
+    </aapt:attr>
+    <target android:name="halo"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="scaleX" android:valueFrom="1" android:valueTo="1.14" android:duration="4200" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /><objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="1.14" android:duration="4200" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
+</animated-vector>

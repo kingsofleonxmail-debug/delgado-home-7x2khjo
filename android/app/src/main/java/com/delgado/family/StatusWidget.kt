@@ -59,7 +59,7 @@ class StatusWidget : AppWidgetProvider() {
 
         // ---- Weather: Open-Meteo (free, no key), same source and spot as the dashboard ----
         private const val WX_URL = "https://api.open-meteo.com/v1/forecast?latitude=41.3259&longitude=-75.7894" +
-            "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
+            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
 
         /** Fetch and cache the weather; keeps the last good one if offline. Blocking. */
         private fun loadWeather(ctx: Context) {
@@ -85,7 +85,7 @@ class StatusWidget : AppWidgetProvider() {
         private fun drawWeather(ctx: Context, v: RemoteViews) {
             val p = ctx.getSharedPreferences("widget_wx", Context.MODE_PRIVATE)
             val json = p.getString("json", null)
-            if (json == null || System.currentTimeMillis() - p.getLong("at", 0) > 6 * 3600_000L) { v.setViewVisibility(R.id.s_wx, View.GONE); return }
+            if (json == null || System.currentTimeMillis() - p.getLong("at", 0) > 6 * 3600_000L) { v.setViewVisibility(R.id.s_wx, View.GONE); showScene(ctx, v, null); return }
             try {
                 val w = JSONObject(json)
                 val cur = w.getJSONObject("current")
@@ -94,7 +94,34 @@ class StatusWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.s_wx_desc, wxText(cur.optInt("weather_code", -1)).ifEmpty { "Pittston" })
                 v.setTextViewText(R.id.s_wx_hilo, "H ${Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0))}°  ·  L ${Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0))}°")
                 v.setViewVisibility(R.id.s_wx, View.VISIBLE)
-            } catch (_: Exception) { v.setViewVisibility(R.id.s_wx, View.GONE) }
+                showScene(ctx, v, sceneFor(cur.optInt("weather_code", -1), cur.optInt("is_day", 1) == 1))
+            } catch (_: Exception) { v.setViewVisibility(R.id.s_wx, View.GONE); showScene(ctx, v, null) }
+        }
+
+        // ---- Weather scene behind the clock ----
+        val LOOKS = listOf("auto", "sun", "night", "partly", "clouds", "rain", "snow", "storm", "fog")
+        private val SCENES = mapOf("sun" to R.id.wx_sun, "night" to R.id.wx_night, "partly" to R.id.wx_partly, "clouds" to R.id.wx_clouds,
+            "rain" to R.id.wx_rain, "snow" to R.id.wx_snow, "storm" to R.id.wx_storm, "fog" to R.id.wx_fog)
+
+        private fun sceneFor(code: Int, day: Boolean): String? = when (code) {
+            0, 1 -> if (day) "sun" else "night"
+            2 -> if (day) "partly" else "clouds"
+            3 -> "clouds"
+            45, 48 -> "fog"
+            51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> "rain"
+            71, 73, 75, 77, 85, 86 -> "snow"
+            95, 96, 99 -> "storm"
+            else -> null
+        }
+
+        /** Settings can pin a look (to preview each one); "auto" follows the real weather. */
+        fun look(ctx: Context) = ctx.getSharedPreferences("widget_wx", Context.MODE_PRIVATE).getString("look", "auto") ?: "auto"
+        fun setLook(ctx: Context, l: String) = ctx.getSharedPreferences("widget_wx", Context.MODE_PRIVATE).edit().putString("look", l).apply()
+
+        private fun showScene(ctx: Context, v: RemoteViews, auto: String?) {
+            val l = look(ctx)
+            val pick = if (l == "auto") auto else l
+            for ((name, id) in SCENES) v.setViewVisibility(id, if (name == pick) View.VISIBLE else View.GONE)
         }
 
         private fun color(level: Int) = when (level) { 0 -> GREEN; 2 -> AMBER; 3 -> RED; else -> GREY }

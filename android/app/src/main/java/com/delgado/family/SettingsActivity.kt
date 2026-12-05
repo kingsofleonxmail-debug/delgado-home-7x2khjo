@@ -112,6 +112,22 @@ class SettingsActivity : Activity() {
         updCard.addView(updBtn, lp(top = 10))
         check()
 
+        // ----- Widget weather look (preview each animation) -----
+        val lookCard = card(col)
+        lookCard.addView(label("WIDGET WEATHER LOOK"))
+        lookCard.addView(small("The clock widget shows a quiet animation for the weather. Auto follows the real weather; tap to preview each look."))
+        val names = mapOf("auto" to "Auto (real weather)", "sun" to "Sunny", "night" to "Clear night", "partly" to "Partly cloudy",
+            "clouds" to "Cloudy", "rain" to "Rain", "snow" to "Snow", "storm" to "Storm", "fog" to "Fog")
+        lateinit var lookBtn: Button
+        lookBtn = button("Look: " + names[StatusWidget.look(this)]) {
+            val all = StatusWidget.LOOKS
+            val next = all[(all.indexOf(StatusWidget.look(this)) + 1) % all.size]
+            StatusWidget.setLook(this, next)
+            lookBtn.text = "Look: " + names[next]
+            thread { StatusWidget.refreshNow(this) }
+        }
+        lookCard.addView(lookBtn, lp(top = 10))
+
         // ----- Family code -----
         val codeCard = card(col)
         codeCard.addView(label("FAMILY CODE"))
