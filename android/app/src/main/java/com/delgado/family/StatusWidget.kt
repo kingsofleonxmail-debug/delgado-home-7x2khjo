@@ -53,7 +53,48 @@ class StatusWidget : AppWidgetProvider() {
             val app = ctx.applicationContext
             if (ids(app).isEmpty()) return
             val d = if (Prefs.key(app).isEmpty()) null else Api.post(app, JSONObject().put("action", "house").put("op", "status"))
+            loadWeather(app)
             draw(app, d)
+        }
+
+        // ---- Weather: Open-Meteo (free, no key), same source and spot as the dashboard ----
+        private const val WX_URL = "https://api.open-meteo.com/v1/forecast?latitude=41.3259&longitude=-75.7894" +
+            "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
+
+        /** Fetch and cache the weather; keeps the last good one if offline. Blocking. */
+        private fun loadWeather(ctx: Context) {
+            try {
+                val c = java.net.URL(WX_URL).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10000; c.readTimeout = 15000
+                if (c.responseCode == 200) {
+                    val body = c.inputStream.bufferedReader().use { it.readText() }
+                    ctx.getSharedPreferences("widget_wx", Context.MODE_PRIVATE).edit().putString("json", body).putLong("at", System.currentTimeMillis()).apply()
+                }
+                c.disconnect()
+            } catch (_: Exception) {}
+        }
+
+        private fun wxText(code: Int) = when (code) {
+            0 -> "Clear"; 1 -> "Mostly clear"; 2 -> "Partly cloudy"; 3 -> "Cloudy"
+            45, 48 -> "Fog"; 51, 53, 55, 56, 57 -> "Drizzle"
+            61, 63, 66 -> "Rain"; 65, 67 -> "Heavy rain"; 80, 81, 82 -> "Showers"
+            71, 73, 77 -> "Snow"; 75 -> "Heavy snow"; 85, 86 -> "Snow showers"
+            95, 96, 99 -> "Thunderstorms"; else -> ""
+        }
+
+        private fun drawWeather(ctx: Context, v: RemoteViews) {
+            val p = ctx.getSharedPreferences("widget_wx", Context.MODE_PRIVATE)
+            val json = p.getString("json", null)
+            if (json == null || System.currentTimeMillis() - p.getLong("at", 0) > 6 * 3600_000L) { v.setViewVisibility(R.id.s_wx, View.GONE); return }
+            try {
+                val w = JSONObject(json)
+                val cur = w.getJSONObject("current")
+                val daily = w.getJSONObject("daily")
+                v.setTextViewText(R.id.s_wx_temp, "${Math.round(cur.getDouble("temperature_2m"))}°")
+                v.setTextViewText(R.id.s_wx_desc, wxText(cur.optInt("weather_code", -1)).ifEmpty { "Pittston" })
+                v.setTextViewText(R.id.s_wx_hilo, "H ${Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0))}°  ·  L ${Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0))}°")
+                v.setViewVisibility(R.id.s_wx, View.VISIBLE)
+            } catch (_: Exception) { v.setViewVisibility(R.id.s_wx, View.GONE) }
         }
 
         private fun color(level: Int) = when (level) { 0 -> GREEN; 2 -> AMBER; 3 -> RED; else -> GREY }
@@ -67,6 +108,7 @@ class StatusWidget : AppWidgetProvider() {
             val v = RemoteViews(ctx.packageName, R.layout.widget_status)
             val immutable = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             v.setOnClickPendingIntent(R.id.s_root, PendingIntent.getActivity(ctx, 11, Intent(ctx, MainActivity::class.java), immutable))
+            drawWeather(ctx, v)
 
             if (d == null) {
                 v.setInt(R.id.s_dot, "setColorFilter", GREY)

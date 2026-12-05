@@ -24,41 +24,55 @@
 
     <!-- Split-flap clock: HH : MM ss -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-        <FrameLayout android:layout_width="122dp" android:layout_height="92dp">
+        <FrameLayout android:layout_width="122dp" android:layout_height="124dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
                 <FrameLayout android:layout_width="58dp" android:layout_height="match_parent" android:background="@drawable/flap_tile" />
                 <FrameLayout android:layout_width="58dp" android:layout_height="match_parent" android:layout_marginStart="6dp" android:background="@drawable/flap_tile" />
             </LinearLayout>
             <TextClock android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
                 android:format12Hour="hh" android:format24Hour="HH" android:includeFontPadding="false"
-                android:fontFamily="monospace" android:textStyle="bold" android:textSize="60dp" android:letterSpacing="0.467"
+                android:fontFamily="monospace" android:textStyle="bold" android:textSize="84dp" android:letterSpacing="0.162"
                 android:textColor="#F3F3F3" />
             <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:background="#FF0C0C0D" />
         </FrameLayout>
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="5dp" android:layout_marginEnd="5dp" android:orientation="vertical">
-            <FrameLayout android:layout_width="6dp" android:layout_height="6dp" android:background="@drawable/flap_dot" />
-            <FrameLayout android:layout_width="6dp" android:layout_height="6dp" android:layout_marginTop="16dp" android:background="@drawable/flap_dot" />
+            <FrameLayout android:layout_width="7dp" android:layout_height="7dp" android:background="@drawable/flap_dot" />
+            <FrameLayout android:layout_width="7dp" android:layout_height="7dp" android:layout_marginTop="22dp" android:background="@drawable/flap_dot" />
         </LinearLayout>
 
-        <FrameLayout android:layout_width="122dp" android:layout_height="92dp">
+        <FrameLayout android:layout_width="122dp" android:layout_height="124dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
                 <FrameLayout android:layout_width="58dp" android:layout_height="match_parent" android:background="@drawable/flap_tile" />
                 <FrameLayout android:layout_width="58dp" android:layout_height="match_parent" android:layout_marginStart="6dp" android:background="@drawable/flap_tile" />
             </LinearLayout>
             <TextClock android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
                 android:format12Hour="mm" android:format24Hour="mm" android:includeFontPadding="false"
-                android:fontFamily="monospace" android:textStyle="bold" android:textSize="60dp" android:letterSpacing="0.467"
+                android:fontFamily="monospace" android:textStyle="bold" android:textSize="84dp" android:letterSpacing="0.162"
                 android:textColor="#F3F3F3" />
             <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:background="#FF0C0C0D" />
         </FrameLayout>
 
-        <FrameLayout android:layout_width="38dp" android:layout_height="48dp" android:layout_gravity="bottom" android:layout_marginStart="6dp" android:background="@drawable/flap_tile_small">
+        <FrameLayout android:layout_width="38dp" android:layout_height="56dp" android:layout_gravity="bottom" android:layout_marginStart="6dp" android:background="@drawable/flap_tile_small">
             <TextClock android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
                 android:format12Hour="ss" android:format24Hour="ss" android:includeFontPadding="false"
-                android:fontFamily="monospace" android:textStyle="bold" android:textSize="24dp" android:textColor="#FF8A3D" />
+                android:fontFamily="monospace" android:textStyle="bold" android:textSize="26dp" android:textColor="#FF8A3D" />
             <FrameLayout android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center_vertical" android:background="#FF0C0C0D" />
         </FrameLayout>
+    </LinearLayout>
+
+
+    <!-- Weather (Open-Meteo, Pittston) -->
+    <LinearLayout android:id="@+id/s_wx" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:orientation="horizontal" android:gravity="center" android:visibility="gone">
+        <TextView android:id="@+id/s_wx_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false"
+            android:textColor="#F3F3F3" android:textSize="30sp" android:fontFamily="sans-serif-medium" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/s_wx_desc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"
+                android:textColor="#EDEDED" android:textSize="14sp" android:fontFamily="sans-serif-medium" />
+            <TextView android:id="@+id/s_wx_hilo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1"
+                android:textColor="#8A8A8A" android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="6dp" />
