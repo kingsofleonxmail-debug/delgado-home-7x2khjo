@@ -65,6 +65,53 @@ class SettingsActivity : Activity() {
 
         col.addView(title("Delgado Family settings", 22f))
 
+        // ----- App update -----
+        val updCard = card(col)
+        updCard.addView(label("APP UPDATE"))
+        val updStatus = small("This phone has build ${Updater.currentBuild(this)}.")
+        updCard.addView(updStatus)
+        var latest: Long? = null
+        lateinit var updBtn: Button
+        fun runUpdate() {
+            if (!Updater.canInstall(this)) {
+                updStatus.text = "Turn on \"Allow from this source\" for Delgado Family, then come back and tap Update again."
+                Updater.askInstallPermission(this); return
+            }
+            updBtn.isEnabled = false
+            updStatus.text = "Downloading…"
+            thread {
+                val err = Updater.install(this) { p -> runOnUiThread { updStatus.text = "Downloading… $p%" } }
+                runOnUiThread {
+                    updBtn.isEnabled = true
+                    updStatus.text = err ?: "Tap Update on Android's screen to finish."
+                }
+            }
+        }
+        fun check() {
+            updBtn.isEnabled = false
+            updStatus.text = "Checking…"
+            thread {
+                val l = Updater.latestBuild()
+                val mine = Updater.currentBuild(this)
+                runOnUiThread {
+                    updBtn.isEnabled = true
+                    latest = l
+                    when {
+                        l == null -> updStatus.text = "Couldn't check right now. This phone has build $mine."
+                        l > mine -> { updStatus.text = "Build $l is ready (this phone has $mine)."; updBtn.text = "Update now" }
+                        else -> updStatus.text = "✓ Up to date (build $mine)."
+                    }
+                    if (l != null && l > mine && intent.getBooleanExtra("autoUpdate", false)) { intent.removeExtra("autoUpdate"); runUpdate() }
+                }
+            }
+        }
+        updBtn = button("Check for updates") {
+            val l = latest
+            if (l != null && l > Updater.currentBuild(this)) runUpdate() else check()
+        }
+        updCard.addView(updBtn, lp(top = 10))
+        check()
+
         // ----- Family code -----
         val codeCard = card(col)
         codeCard.addView(label("FAMILY CODE"))

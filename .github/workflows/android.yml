@@ -57,7 +57,9 @@ jobs:
         run: gradle -p android assembleRelease --no-daemon --stacktrace
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk DelgadoFamily.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk DelgadoFamily.apk
+          echo "${{ github.run_number }}" > version.txt   # the app checks this to offer updates
 
       - name: Publish download
         uses: softprops/action-gh-release@v2
@@ -67,5 +69,7 @@ jobs:
           body: |
             Latest build of the Delgado Family Android app (build ${{ github.run_number }}).
             Download DelgadoFamily.apk below on your Android phone and open it to install or update.
-          files: DelgadoFamily.apk
+          files: |
+            DelgadoFamily.apk
+            version.txt
           make_latest: true

@@ -120,6 +120,30 @@ class MainActivity : Activity() {
             else -> web.loadUrl(Config.DASHBOARD_URL)
         }
         if (Prefs.key(this).isEmpty()) startActivity(Intent(this, SettingsActivity::class.java))
+        checkForUpdate()
+    }
+
+    /** At most every 6 hours on opening: if a newer build is out, offer it. */
+    private fun checkForUpdate() {
+        val prefs = getSharedPreferences("updates", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("lastCheck", 0) < 6 * 3600_000L) return
+        prefs.edit().putLong("lastCheck", now).apply()
+        kotlin.concurrent.thread {
+            val latest = Updater.latestBuild() ?: return@thread
+            if (latest <= Updater.currentBuild(this)) return@thread
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                AlertDialog.Builder(this)
+                    .setTitle("App update ready")
+                    .setMessage("Build $latest of the Delgado Family app is out. Update now?")
+                    .setPositiveButton("Update") { _, _ ->
+                        startActivity(Intent(this, SettingsActivity::class.java).putExtra("autoUpdate", true))
+                    }
+                    .setNegativeButton("Later", null)
+                    .show()
+            }
+        }
     }
 
     /** Hand the family code and "who is logging" to the web page so nobody types the code twice. */
