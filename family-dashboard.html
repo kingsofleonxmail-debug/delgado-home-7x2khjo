@@ -699,6 +699,25 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 .ho-phone .ho-cards{grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .ho-phone .ho-card{padding:12px 14px}.ho-phone .ho-card .b{font-size:1.1rem}
 .ho-phone .ho-mapbox{margin:0}
+/* ----- Phone Home: the live 3D house (house3d.js) and the dollhouse inside (house-inside.js) ----- */
+.h3d{position:relative;height:min(56vh,480px);min-height:340px;border-radius:20px;overflow:hidden;background:#0b1013;border:1px solid var(--line)}
+.h3v{position:absolute;inset:0;transition:opacity .45s ease}.h3v.off{opacity:0;pointer-events:none}
+.h3v canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+.h3chip{position:absolute;display:inline-flex;align-items:center;gap:7px;background:rgba(14,16,17,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 11px;font-size:.8rem;font-weight:600;color:#eef2f0;pointer-events:none;white-space:nowrap}
+.h3chip i{width:8px;height:8px;border-radius:50%;background:#5dd39e;flex:none}.h3chip.warn i{background:#e8a23a}.h3chip.bad i{background:#e5484d}
+.h3chip.st{left:10px;top:10px}.h3chip.tm{right:10px;top:10px}.h3chip.hint{left:50%;bottom:10px;transform:translateX(-50%)}
+.h3bar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;justify-content:space-between;align-items:center}
+.h3bar button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(14,16,17,.78);color:#eef2f0;font:600 .85rem Inter,sans-serif;cursor:pointer}
+.h3bar button.on{background:#5dd39e;border-color:#5dd39e;color:#06210f}
+.h3fl{display:flex;gap:6px}
+.h3cams{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:2px}.h3cams::-webkit-scrollbar{display:none}
+.h3cam{flex:none;width:150px;scroll-snap-align:start;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--text);font:inherit;cursor:pointer}
+.h3cam b{display:block;font-size:.92rem}.h3cam span{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-top:4px;white-space:nowrap}
+.h3cam span i{width:7px;height:7px;border-radius:50%;background:var(--good,#4cc38a);flex:none}
+.h3cam.hot{border-color:rgba(232,162,58,.55)}.h3cam.hot span{color:#f3c27a}.h3cam.hot span i{background:#e8a23a}
+@media(min-width:700px){.ho-phone{display:none !important}}
+body.viewing .ho-phone{display:none !important}
+
 @media(max-width:1100px){.ho-cards{grid-template-columns:1fr 1fr}.ho-main{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){[data-theme="blueprint"] .ni{transition:none}}
 </style>
@@ -806,7 +825,15 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 
     <div class="shell">
       <nav class="panel navcol" id="navcol" aria-label="Sections"><div class="nav" id="nav"></div></nav>
-      <div class="ho-phone" id="hoPhone" hidden></div>
+      <div class="ho-phone" id="hoPhone" hidden>
+        <div class="h3d" id="h3d">
+          <div class="h3v" id="h3o"><canvas id="h3oc" aria-label="The house in 3D. Tap to see inside."></canvas>
+            <span class="h3chip st" id="h3st"><i></i>Checking the house</span><span class="h3chip tm" id="h3tm"></span><span class="h3chip hint">Tap the house to see inside</span></div>
+          <div class="h3v off" id="h3i"><canvas id="h3ic" aria-label="Inside the house, one floor at a time"></canvas>
+            <div class="h3bar"><button type="button" id="h3back">Outside</button><div class="h3fl" id="h3fl"><button type="button" data-f="2">2nd</button><button type="button" data-f="1" class="on">1st</button><button type="button" data-f="b">Basement</button></div></div></div>
+        </div>
+        <div class="h3cams" id="h3cams"></div>
+      </div>
       <div class="tiles" id="tiles"></div>
       <div class="stage" id="stage">
         <div class="backbar" id="backbar"><button type="button" id="backBtn">‹ Home</button><div class="btitle" id="stageTitle"></div></div>
@@ -2409,7 +2436,7 @@ function showStatus(){
 async function loadWeather(){
   const L = CONFIG.location;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}`
-    + `&current=temperature_2m,weather_code,is_day`
+    + `&current=temperature_2m,weather_code,is_day,wind_speed_10m&wind_speed_unit=mph`
     + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max`
     + `&temperature_unit=${CONFIG.units}&timezone=auto&forecast_days=8`;
   try{
@@ -2871,7 +2898,7 @@ function renderAlarm(){
   navSoon();
 }
 async function pullAlarm(){
-  try { const d = await api({ action:"alarm", op:"status" }); if(d && !d.error){ ALARM.st = d; ALARM.got = Date.now(); renderAlarm(); renderHouse(); } } catch(e){}
+  try { const d = await api({ action:"alarm", op:"status" }); if(d && !d.error){ ALARM.st = d; ALARM.got = Date.now(); renderAlarm(); renderHouse(); h3Feed(); } } catch(e){}
 }
 /* ---------- House map (the TV's view of the house, drawn by house-map.js) ---------- */
 function houseState(){
@@ -2900,6 +2927,78 @@ function renderHouse(){
   $("hmRows").innerHTML = wide ? "" : col("DOORS", r.doors) + col("MOTION", r.motion) + col("PEOPLE", r.people);
   $("hmSub").textContent = st.stale > 120000 ? "⚠️ The TV hasn't sent the house lately — motion and rooms will show once it checks in" : "";
 }
+/* ---------- Phone Home: the live 3D house, tap for the inside ---------- */
+const H3 = { out:null, inn:null, loading:false, failed:false, vis:false };
+const H3CAMS = ["Porch Cam","Front Cam","Side Cam","Alley Cam","Back Cam"];
+function h3Load(){
+  if(H3.loading || H3.out || H3.failed) return; H3.loading = true;
+  const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  (window.THREE ? Promise.resolve() : add("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"))
+    .then(() => Promise.all([add("house3d.js?v=1"), add("house-inside.js?v=1")]))
+    .then(() => { H3.out = House3D($("h3oc"), { markers:false, onTap: h3In }); h3Watch(); h3Feed(); })
+    .catch(() => h3Fail()).finally(() => { H3.loading = false; });
+}
+function h3Fail(){                               // no 3D on this phone: show the flat house map instead
+  H3.failed = true;
+  const st = houseState();
+  $("h3d").innerHTML = `<div style="padding:8px;height:100%">${st && window.houseMap ? houseMap(st, { panel:false, clean:true }) : ""}</div>`;
+}
+function h3In(){
+  if(!H3.out) return;
+  H3.out.zoomIn(() => {
+    if(!H3.inn){ try { H3.inn = HouseInside($("h3ic"), { onFloor: f => $("h3fl").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.f === f)) }); } catch(e){ return h3Fail(); } }
+    H3.inn.floor("1"); H3.inn.pause(false); h3Feed();
+    $("h3o").classList.add("off"); $("h3i").classList.remove("off");
+    setTimeout(() => H3.out && H3.out.pause(true), 500);
+  });
+}
+function h3Out(){
+  if(H3.out){ H3.out.pause(!H3.vis); H3.out.reset(); }
+  if(H3.inn) H3.inn.pause(true);
+  $("h3i").classList.add("off"); $("h3o").classList.remove("off");
+}
+function h3Watch(){                              // only draw while the card is on screen
+  new IntersectionObserver(es => { H3.vis = es[0].isIntersecting && document.visibilityState === "visible"; h3Pause(); }).observe($("h3d"));
+  document.addEventListener("visibilitychange", () => { H3.vis = document.visibilityState === "visible" && H3.vis; h3Pause(); });
+}
+function h3Pause(){ const inside = !$("h3i").classList.contains("off");
+  if(H3.out) H3.out.pause(!H3.vis || inside); if(H3.inn) H3.inn.pause(!H3.vis || !inside); }
+function h3Weather(){
+  if(!WX || !WX.current) return {};
+  const c = WX.current.weather_code, w = WX.current.wind_speed_10m;
+  const kind = c >= 95 ? "storm" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? "rain" : c === 45 || c === 48 ? "fog" : c === 3 ? "cloudy" : c === 2 ? "partly" : "clear";
+  return { weather: kind, wind: typeof w === "number" ? Math.round(w) : undefined };
+}
+function h3Feed(){
+  if(!isPhone() || SOLO >= 0) return;
+  $("hoPhone").hidden = false;
+  if(!H3.out && !H3.failed){ h3Load(); }
+  const d = typeof ALARM !== "undefined" ? ALARM.st : null, st = d ? houseState() : null;
+  const now = d ? Date.now() + ((d.now || Date.now()) - (ALARM.got || Date.now())) : Date.now();
+  const seen = (d && d.house && d.house.st && d.house.st.cams) || {};
+  // status chip
+  if(st){
+    const open = st.doors.filter(x => x.open).map(x => x.name), siren = st.phase === "siren";
+    $("h3st").className = "h3chip st" + (siren ? " bad" : open.length || st.phase === "count" ? " warn" : "");
+    $("h3st").innerHTML = "<i></i>" + esc((siren ? "Alarm · " + st.entryDoor : alName(st.mode)) + " · " + (open.length ? open.join(", ") + " open" : "all doors closed"));
+  }
+  // camera strip: who each camera saw last
+  const names = H3CAMS.concat(Object.keys(seen).filter(k => !H3CAMS.includes(k)));
+  $("h3cams").innerHTML = names.map(n => { const t = seen[n], m = t ? Math.max(0, Math.round((now - t) / 60000)) : null, hot = m !== null && m < 30;
+    const txt = m === null ? "No one seen yet" : m < 1 ? "Person just now" : m < 60 ? `Person ${m} min ago` : m < 1440 ? `Person at ${new Date(t).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" })}` : "Quiet today";
+    return `<button type="button" class="h3cam${hot ? " hot" : ""}" data-cam="${esc(n)}"><b>${esc(n)}</b><span><i></i>${esc(txt)}</span></button>`; }).join("");
+  if(!H3.out) return;
+  const cams = {}; Object.keys(seen).forEach(k => cams[k] = Math.max(0, (now - seen[k]) / 1000));
+  const doors = {}; (st ? st.doors : []).forEach(x => doors[x.name] = x.open ? "open" : "closed");
+  H3.out.set(Object.assign({ cams, doors, armed: !!st && st.mode !== "off", lights: SHELLY.on === null ? null : SHELLY.on }, h3Weather()));
+  const i = H3.out.info || {}; $("h3tm").textContent = [i.time, i.weather].filter(Boolean).join(" · ");
+  if(H3.inn && st) H3.inn.set({ people: st.people, doors: st.doors, motion: st.motion, night: !!i.night });
+}
+$("h3back").addEventListener("click", h3Out);
+$("h3fl").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if(b && H3.inn) H3.inn.floor(b.dataset.f); });
+$("h3cams").addEventListener("click", e => { const b = e.target.closest("[data-cam]"); if(!b || !H3.out) return; h3Out(); H3.out.focus(b.dataset.cam); $("h3d").scrollIntoView({ behavior:"smooth", block:"center" }); });
+setInterval(() => { if(isPhone() && SOLO < 0 && !document.body.classList.contains("viewing") && document.visibilityState === "visible") pullAlarm(); }, 15000);
+setInterval(() => { if(H3.out) h3Feed(); }, 5000);
 /* ---------- Home overview (Blueprint): status cards, house map, today ---------- */
 function homeCards(){
   const d = (typeof ALARM !== "undefined" && ALARM.st) || null, out = [];
@@ -2934,7 +3033,6 @@ function renderHome(){
   renderHome.key = key;
   const cards = homeCards(), map = st ? houseMap(st, { panel: !phone, clean: true }) : `<div class="ho-empty" style="padding:2rem">Waiting for the TV to send the house</div>`;
   const sub = !st ? "" : st.stale > 120000 ? "The TV hasn't sent the house lately" : (st.motion || []).filter(m => m.motion).length ? "Motion now: " + st.motion.filter(m => m.motion).map(m => m.name).join(", ") : "No motion right now";
-  $("hoPhone").hidden = true;             // phones: the tiles already carry alarm, doors, house, pets and naps
   if(!phone){
     if(current !== "home") return;
     $("hoCards").innerHTML = cards; $("hoMap").innerHTML = map; $("hoMapSub").textContent = sub; $("hoToday").innerHTML = homeToday();
@@ -2973,7 +3071,7 @@ $("alArm").addEventListener("click", async e => {
 setInterval(() => { if(current === "alarm") renderAlarm(); }, 1000);
 setInterval(() => { if((current === "alarm" || current === "house") && document.visibilityState === "visible") pullAlarm(); }, 3000);
 setInterval(() => { if(document.visibilityState === "visible") pullAlarm(); }, 60000);
-pullAlarm();
+pullAlarm(); h3Feed();
 if(location.hash === "#alarm") setTimeout(() => showSection("alarm", { open:true }), 300);
 </script>
 </body>
