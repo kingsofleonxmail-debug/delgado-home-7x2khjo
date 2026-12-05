@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon layer: the house with the door and the ring around the dot cut out, plus the dot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M54,28.6L82.4,51.4Q83.2,54 80.6,54H76V60.29A10.5,10.5 0,1 0,65.2,78H57V63A3,3 0,0 0,54,60H49A3,3 0,0 0,46,63V78H34Q32,78 32,76V54H27.4Q24.8,54 25.6,51.4ZM72,63A7,7 0,1 1,72,77A7,7 0,1 1,72,63Z" />
+</vector>
