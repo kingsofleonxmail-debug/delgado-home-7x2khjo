@@ -1750,13 +1750,16 @@ function houseGetBig(cache, key) {
 //   op "arm"      mode home|away|basement, who
 //   op "disarm"   pin, who
 //   op "setpin"   pin, old (old PIN needed once one is set)
-//   op "tag"      tag couch|basement, who   (NFC stickers: couch = 2 more minutes to type the PIN; basement = arm the basement door)
+//   op "tag"      tag basement, who   (Julien's NFC sticker: arms the basement door)
 //   op "presence" who Dad|Mom|Julien|Vinny, home true|false
 // The TV sends op "tv" every few seconds to 30 seconds with its door readings and anything that happened.
 const ALARM_MODES = ["off", "home", "away", "basement"];
 const ALARM_PEOPLE = ["Dad", "Mom", "Julien", "Vinny"];
 const ALARM_PARENTS = ["Dad", "Mom"];
 const ALARM_SCHOOL_OFF = "08:30";        // after Vinny's school-time arm: disarm then if someone's home
+// Bedtime: 2–6 AM the alarm arms itself (Home, whole house). Disarmed (letting the dog out) = armed again
+// 5 minutes later. At 6 it disarms itself, unless someone armed it by hand since.
+const ALARM_BED = { start: "02:00", end: "06:00", rearmMs: 5 * 60000, who: "Bedtime" };
 const ALARM_DASH = "https://kingsofleonxmail-debug.github.io/delgado-home-7x2khjo/family-dashboard.html#alarm";
 
 function alarmRead() {
@@ -1927,13 +1930,6 @@ function handleAlarm(b) {
         alarmWrite(a);
         return json({ ok: true, message: "Basement door armed — 60 seconds to get out" });
       }
-      if (tag === "couch") {
-        if (!a.entry || a.entry.door === "Basement") return json({ ok: false, message: a.entry ? "The basement door needs the PIN" : "No countdown running" });
-        a.extend = Date.now();
-        alarmLog(a, "Couch tag: 2 minutes to type the PIN" + (who ? " (" + who + ")" : ""));
-        alarmWrite(a);
-        return json({ ok: true, message: "2 minutes — type the PIN on Pablo" });
-      }
       return json({ ok: false, message: "Unknown tag" });
     }
     if (op === "presence") {
@@ -2007,7 +2003,7 @@ function handleAlarm(b) {
   return json({ error: "unknown op" });
 }
 
-/** The TV checks in: door readings and events in, the mode and any couch-tag extension out. */
+/** The TV checks in: door readings and events in, the mode out. */
 function alarmTv(b) {
   const cache = CacheService.getScriptCache();
   cache.put("alarm_tv", JSON.stringify({ at: Date.now(), ver: String(b.ver || ""), gw: b.gw || null }), 21600);
@@ -2038,7 +2034,7 @@ function alarmTv(b) {
       if (e.kind === "entry" && a.mode !== "off") {
         a.entry = { door: door, at: Date.now() }; changed = true;
         alarmLog(a, door + " opened while armed — countdown");
-        const pin = door === "Basement" ? "Type the PIN on Pablo or the dashboard." : "Tap the couch tag for 2 minutes, then type the PIN on Pablo.";
+        const pin = "Type the PIN on Pablo or the dashboard.";
         alarmSend("🚪 " + door + " door opened while armed · " + fmtTime(Date.now()) + "\n" + pin, e.img,
           [[{ text: "🔢 Open the PIN pad", url: ALARM_DASH }]], false);
       } else if (e.kind === "alarm" && a.mode !== "off") {
@@ -2086,6 +2082,7 @@ function alarmTv(b) {
       }
       changed = true;
     }
+    if (alarmBedtime(a, tz)) changed = true;
     if (changed) alarmWrite(a);
   } finally {
     lock.releaseLock();
@@ -2093,6 +2090,30 @@ function alarmTv(b) {
   return json({ mode: a.mode, since: a.since || 0, exitUntil: a.exitUntil || 0, extend: a.extend || 0,
                 alarmAt: a.alarmAt || 0, pinSalt: a.pinSalt || "", pinHash: a.pinHash || "",
                 active: watching(), roomCal: roomCal, presence: a.presence, now: Date.now() });
+}
+
+/**
+ * Bedtime (runs each time the TV checks in, every 15–30 s). 2–6 AM: off for 5 minutes (or since before 2)
+ * or basement-only → Armed · Home. At 6: disarm, if the bedtime arm is still the one on (not the siren).
+ */
+function alarmBedtime(a, tz) {
+  const hm = Utilities.formatDate(new Date(), tz, "HH:mm"), today = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
+  if (hm >= ALARM_BED.start && hm < ALARM_BED.end) {
+    if (a.alarmAt || a.entry) return false;                        // a countdown or the siren: leave it alone
+    const offLong = a.mode === "off" && Date.now() - (a.since || 0) >= ALARM_BED.rearmMs;
+    if (!offLong && a.mode !== "basement") return false;
+    const again = a.bed === today;
+    alarmSet(a, "home", ALARM_BED.who, again ? "re-armed 5 minutes after disarming" : "2–6 AM");
+    a.bed = today;
+    return true;
+  }
+  if (a.bed && hm >= ALARM_BED.end) {
+    const ours = a.bed === today && a.mode === "home" && a.by === ALARM_BED.who && !a.alarmAt && !a.entry;
+    a.bed = "";
+    if (ours) alarmSet(a, "off", ALARM_BED.who, "6 AM");
+    return true;
+  }
+  return false;
 }
 
 /** Pablo Show's photo of whoever typed the right PIN → Google Drive (Doorbell folder → Alarm PINs). */

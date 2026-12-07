@@ -7,8 +7,7 @@ import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /**
- * The alarm's NFC stickers. Each sticker holds a link only this app opens:
- *   delgado://tag/couch     — a countdown is running: 2 minutes to type the PIN on Pablo (never disarms by itself)
+ * The alarm's NFC sticker (Julien's basement tag). It holds a link only this app opens:
  *   delgado://tag/basement  — arms the basement door only
  * A stranger's phone tapping a sticker does nothing, because it doesn't have this app or the family code.
  */
@@ -16,7 +15,7 @@ class TagActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tag = intent?.data?.lastPathSegment?.lowercase() ?: ""
-        if (tag != "couch" && tag != "basement") { finish(); return }
+        if (tag != "basement") { finish(); return }
         Toast.makeText(this, "Telling the alarm…", Toast.LENGTH_SHORT).show()
         val app = applicationContext
         thread {
