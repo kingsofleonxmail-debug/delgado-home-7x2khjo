@@ -2880,7 +2880,7 @@ function renderAlarm(){
   big.className = "al-big" + (siren ? " siren" : count ? " count" : d.mode !== "off" ? " armed" : "");
   const exit = d.mode !== "off" && d.exitUntil > now ? Math.ceil((d.exitUntil - now) / 1000) : 0;
   $("alWhen").textContent = siren ? "Sirens are on — type the PIN to stop them"
-    : count ? (d.entry.door === "Basement" ? "Type the PIN within a minute" : "Type the PIN (the couch tag gives 2 minutes)")
+    : count ? "Type the PIN on Pablo or here"
     : exit ? `Watching the doors in ${exit} s` : d.since ? `Since ${tstr(d.since)}${d.by ? " · " + d.by : ""}` : "";
   $("alTag").textContent = d.mode === "off" ? "Off" : "On"; $("alTag").className = "tag " + (siren ? "bad" : d.mode === "off" ? "" : "good");
   const tvAge = d.tv ? (d.now - d.tv.at) : Infinity;
