@@ -2,80 +2,198 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Delgado house · Portal</title>
 <!--
-  The outside of the house for Pablo Show on the Meta Portal (pablo-show in my-tv-home).
-  No family data is fetched here: weather comes from Open-Meteo once an hour, day/night from the sun,
-  and Pablo Show passes in what the TV says on the home Wi-Fi (doors, alarm) through window.pablo.
+  Pablo Show's screen on the Meta Portal (pablo-show in my-tv-home): the outside of the house over a control deck.
+  Pablo Show draws Pablo himself (bottom right), the alarm pad and live camera video on top of this page, and talks
+  to it through window.PabloNative (commands) and window.pablo (doors, alarm, lights, brain state).
+  No family data is fetched here: weather comes from Open-Meteo once an hour, day and night from the sun.
 -->
 <style>
-html,body{margin:0;height:100%;background:#0b1013;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef2f0;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.chip{position:fixed;display:inline-flex;align-items:center;gap:8px;background:rgba(14,16,17,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:8px 14px;font-size:17px;font-weight:600;white-space:nowrap;pointer-events:none}
-.chip i{width:9px;height:9px;border-radius:50%;background:#5dd39e;flex:none}
-.chip.warn i{background:#e8a23a}.chip.bad i{background:#e5484d}
-#st{left:16px;top:14px}#tm{right:16px;top:14px;font-weight:500;color:#cfd6d2}
-#flat{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#8c93a6;font-size:18px}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/Inter-Regular.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/Inter-Medium.woff2) format("woff2")}
+@font-face{font-family:"Inter Display";font-weight:200;src:url(fonts/InterDisplay-ExtraLight.woff2) format("woff2")}
+@font-face{font-family:"Inter Display";font-weight:300;src:url(fonts/InterDisplay-Light.woff2) format("woff2")}
+:root{--ink:#0F1520;--deck:#141B26;--raise:#1A2230;--paper:#F1F3F5;--fog:#93A0AF;--line:rgba(241,243,245,.09);
+  --brass:#C9A76B;--sage:#86B89D;--amber:#E2A65A;--red:#E5624F}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--ink);overflow:hidden;color:var(--paper);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#c{position:fixed;left:0;top:-7.5vh;width:100vw;height:107.5vh;display:block}
+.fade{position:fixed;left:0;right:0;top:52.5vh;bottom:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(15,21,32,0) 0%,rgba(15,21,32,.85) 45%,var(--ink) 62%)}
+#top{position:fixed;right:40px;top:28px;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fog)}
+#top i{width:7px;height:7px;border-radius:50%;background:var(--sage)}#top.off i{background:var(--amber)}
+#flat{position:fixed;left:0;right:0;top:0;height:60vh;display:none;place-items:center;color:var(--fog);font-size:18px}
+
+/* the deck */
+.deck{position:fixed;z-index:5;left:0;right:0;bottom:0;height:224px;display:grid;grid-template-columns:290px 1fr 196px;align-items:center;padding:0 0 18px 52px}
+.clock b{display:block;font-family:"Inter Display";font-weight:200;font-size:92px;letter-spacing:-.04em;line-height:1}
+.clock p{margin-top:8px;font-size:17px;line-height:1.35;color:var(--fog)}
+.mid{display:flex;flex-direction:column;gap:18px;min-width:0}
+.state{display:flex;align-items:center;gap:12px;font-size:18px;white-space:nowrap}
+.state i{width:9px;height:9px;border-radius:50%;background:var(--sage);flex:none}
+.state.warn i{background:var(--amber)}.state.bad i{background:var(--red)}
+.keys{display:flex;gap:9px}
+.k{width:92px;height:90px;border-radius:18px;background:var(--deck);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px 13px 12px;transition:background .18s,color .18s,border-color .18s}
+.k svg,.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.k span{font-size:15px;font-weight:500}
+.k:active{background:var(--raise)}
+.k.lit{background:#2A2418;border-color:rgba(201,167,107,.38);color:var(--paper)}.k.lit svg{color:var(--brass);opacity:1}
+.k.sel{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.k.alert{background:#3A1712;border-color:rgba(229,98,79,.5)}
+
+/* sheets */
+#dim{position:fixed;inset:0;z-index:3;background:rgba(15,21,32,.55);opacity:0;pointer-events:none;transition:opacity .22s}
+#dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:4;left:28px;right:28px;bottom:244px;top:40px;border-radius:26px;background:rgba(20,27,38,.96);border:1px solid var(--line);padding:30px 34px;
+  opacity:0;transform:translateY(18px);pointer-events:none;transition:opacity .22s,transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.on{opacity:1;transform:none;pointer-events:auto}
+.sheet h2{font-family:"Inter Display";font-weight:300;font-size:34px;letter-spacing:-.01em}
+.sub{margin-top:6px;font-size:16px;color:var(--fog)}
+.x{position:absolute;right:26px;top:26px;width:44px;height:44px;border-radius:50%;background:var(--raise);display:grid;place-items:center}
+.x svg{width:18px;height:18px;stroke:var(--paper);stroke-width:1.8;fill:none}
+.act{display:inline-flex;align-items:center;gap:12px;padding:14px 18px;border-radius:14px;background:var(--raise);border:1px solid var(--line);font-size:17px}
+.act.main{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.act:active{filter:brightness(1.25)}
+.acts{margin-top:22px;display:flex;gap:10px;flex-wrap:wrap}
+
+/* Sebastian */
+.grid{margin-top:26px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.show{height:118px;border-radius:18px;background:var(--raise);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;position:relative}
+.show i{width:14px;height:14px;border-radius:50%}.show b{font-size:19px;font-weight:500}
+.show svg{position:absolute;right:16px;top:16px;width:18px;height:18px;fill:var(--paper);opacity:.45}
+.show:active{background:#222B3B}
+
+/* cameras */
+.cams{margin-top:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cam{text-align:left}
+.cam .img{height:150px;border-radius:16px;background:#1A2230;border:1px solid var(--line);position:relative;overflow:hidden}
+.cam .img img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.cam .img img.ok{opacity:1}
+.cam .img .tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:500;color:var(--paper);background:rgba(15,21,32,.7);padding:4px 8px;border-radius:7px}
+.cam b{display:block;margin-top:12px;font-size:18px;font-weight:500}.cam em{font-style:normal;font-size:15px;color:var(--fog)}
+.cam.hot em{color:var(--amber)}
+.empty{margin-top:24px;color:var(--fog);font-size:17px}
+
+/* remote */
+.rem{margin-top:18px;display:grid;grid-template-columns:300px 1fr;gap:44px;align-items:start}
+.pad{position:relative;width:280px;height:280px;border-radius:50%;background:var(--raise);border:1px solid var(--line)}
+.pad button{position:absolute;display:grid;place-items:center;width:84px;height:84px;border-radius:50%}
+.pad button:active{background:rgba(241,243,245,.08)}
+.pad .up{left:98px;top:6px}.pad .down{left:98px;bottom:6px}.pad .left{left:6px;top:98px}.pad .right{right:6px;top:98px}
+.pad .ok{left:80px;top:80px;width:120px;height:120px;background:var(--deck);border:1px solid var(--line);font-size:18px;font-weight:500}
+.pad svg{width:26px;height:26px;stroke:var(--paper);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rows{display:flex;flex-direction:column;gap:12px}
+.rrow{display:flex;gap:10px}
+.rb{min-width:96px;height:62px;padding:0 18px;border-radius:16px;background:var(--raise);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:10px;font-size:16px}
+.rb svg{width:20px;height:20px;stroke:var(--paper);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rb:active{background:#222B3B}
+.rlabel{font-size:14px;color:var(--fog);margin-top:6px}
+#rsay{min-height:22px}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="The outside of the house"></canvas>
-<span class="chip" id="st"><i></i>Waiting for the TV</span>
-<span class="chip" id="tm"></span>
+<div class="fade"></div>
 <div id="flat"></div>
+<div id="top"><i></i><span>Pablo is listening</span></div>
+
+<div id="dim"></div>
+
+<section class="sheet" id="s-seb" aria-label="Sebastian">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Sebastian</h2><p class="sub">Plays in the Sebastian app on the TV</p>
+  <div class="grid" id="shows"></div>
+  <div class="acts"><button class="act" data-ask="Open Sebastian">Open Sebastian</button><button class="act" data-remote="play-pause">Pause or play</button></div>
+</section>
+
+<section class="sheet" id="s-cam" aria-label="Cameras">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Cameras</h2><p class="sub">Tap one to watch it live</p>
+  <div class="cams" id="cams"></div>
+  <div class="acts"><button class="act main" data-ask="Perimeter check"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Perimeter check</button></div>
+</section>
+
+<section class="sheet" id="s-door" aria-label="Front door">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Front door</h2><p class="sub">The front camera, live</p>
+  <div class="cams" id="doorcam"></div>
+  <div class="acts">
+    <button class="act main" data-ask="Who's at the door?"><svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4h12v17M4 21h16"/><circle cx="14.5" cy="12.5" r="1"/></svg>Who's at the door?</button>
+    <button class="act" data-ask="Who came to the door today?">Who came today?</button>
+  </div>
+</section>
+
+<section class="sheet" id="s-rem" aria-label="Remote">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Remote</h2><p class="sub" id="rsay">Controls the living room TV</p>
+  <div class="rem">
+    <div class="pad">
+      <button class="up" data-remote="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="left" data-remote="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="ok" data-remote="ok">OK</button>
+      <button class="right" data-remote="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="down" data-remote="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="rows">
+      <div class="rrow">
+        <button class="rb" data-remote="back"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Back</button>
+        <button class="rb" data-remote="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</button>
+        <button class="rb" data-remote="play-pause"><svg viewBox="0 0 24 24"><path d="M6 5v14l8-7zM16 5v14M20 5v14"/></svg>Play or pause</button>
+        <button class="rb" data-remote="power" aria-label="Power"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></svg></button>
+      </div>
+      <div class="rrow">
+        <button class="rb" data-remote="volume-down" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4"/></svg></button>
+        <button class="rb" data-remote="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>Mute</button>
+        <button class="rb" data-remote="volume-up" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4M19 10v4"/></svg></button>
+      </div>
+      <p class="rlabel">Open on the TV</p>
+      <div class="rrow" id="tvapps"></div>
+    </div>
+  </div>
+</section>
+
+<div class="deck">
+  <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p></div>
+  <div class="mid">
+    <div class="state" id="state"><i></i><span>Waiting for the TV</span></div>
+    <div class="keys">
+      <button class="k" data-key="alarm" id="k-alarm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span>Alarm</span></button>
+      <button class="k" data-key="cam"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Cameras</span></button>
+      <button class="k" data-key="door"><svg viewBox="0 0 24 24"><path d="M6 21V4h12v17M4 21h16"/><circle cx="14.5" cy="12.5" r="1"/></svg><span>Door</span></button>
+      <button class="k" data-key="seb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/></svg><span>Sebastian</span></button>
+      <button class="k" data-key="lights" id="k-lights"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Lights</span></button>
+      <button class="k" data-key="rem"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8" r="2"/><path d="M12 14v3"/></svg><span>Remote</span></button>
+      <button class="k" data-key="apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Apps</span></button>
+    </div>
+  </div>
+  <div></div>
+</div>
+
 <script>
 (function(){
-  const LAT = 41.3259, LON = -75.7894;
+  const LAT = 41.3259, LON = -75.7894, TZ = "America/New_York";
   const $ = id => document.getElementById(id);
-  const S = { doors: null, mode: "", phase: "idle", entry: "", wx: {} };
-  let H = null;
+  const N = window.PabloNative || null;            // Pablo Show; missing in a plain browser (preview)
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const S = { doors: null, mode: "", phase: "idle", entry: "", wx: {}, lights: null, brain: !N };
+  let H = null, open = null, camTimer = null;
 
+  // ---------------- the house ----------------
   function sky(c){ return c >= 95 ? "storm" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? "rain"
     : c === 45 || c === 48 ? "fog" : c === 3 ? "cloudy" : c === 2 ? "partly" : "clear"; }
-
+  const SKY = { clear: "clear", partly: "partly cloudy", cloudy: "cloudy", fog: "foggy", rain: "raining", snow: "snowing", storm: "stormy" };
   function weather(){
     fetch("https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON + "&current=temperature_2m,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph")
       .then(r => r.json()).then(w => {
         const c = w.current;
         S.wx = { weather: sky(c.weather_code), wind: Math.round(c.wind_speed_10m), temp: Math.round(c.temperature_2m) };
         if(H) H.set({ weather: S.wx.weather, wind: S.wx.wind });
-        draw();
+        clock();
       }).catch(() => {});
   }
-
-  function draw(){
-    const open = S.doors ? Object.keys(S.doors).filter(k => S.doors[k]) : [];
-    const siren = S.phase === "siren", count = S.phase === "count";
-    const mode = { off: "Disarmed", home: "Armed home", away: "Armed away", basement: "Basement armed" }[S.mode] || "";
-    let txt;
-    if(siren) txt = "Alarm · " + (S.entry || "a door");
-    else if(count) txt = "Door opened · " + (S.entry || "") + " · enter the PIN";
-    else if(!S.doors && !mode) txt = "Waiting for the TV";
-    else txt = [mode, S.doors ? (open.length ? open.join(", ") + (open.length > 1 ? " open" : " is open") : "All doors closed") : ""].filter(Boolean).join(" · ");
-    $("st").className = "chip" + (siren ? " bad" : open.length || count ? " warn" : "");
-    $("st").innerHTML = "<i></i>" + txt.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
-    const i = (H && H.info) || {};
-    $("tm").textContent = [i.time, S.wx.temp != null ? S.wx.temp + "°" : "", i.weather, i.sun].filter(Boolean).join(" · ");
-  }
-
-  // Pablo Show calls these with what the TV says on the home Wi-Fi
-  window.pablo = {
-    doors(o){                      // {"Front": true (open), "Slider": false, ...}
-      S.doors = o || {};
-      if(H){ const d = {}; Object.keys(S.doors).forEach(k => d[k] = S.doors[k] ? "open" : "closed"); H.set({ doors: d }); }
-      draw();
-    },
-    alarm(mode, phase, entry){     // from the TV's alarm line: off | home | away | basement, idle | exit | count | siren
-      S.mode = mode || ""; S.phase = phase || "idle"; S.entry = entry && entry !== "-" ? entry : "";
-      if(H) H.set({ armed: S.mode && S.mode !== "off" });
-      draw();
-    },
-    pause(p){ if(H) H.pause(!!p); }
-  };
-
-  function flat(msg){ $("flat").style.display = "grid"; $("flat").textContent = msg; }
-
   const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   add("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js")
     .then(() => add("house3d.js?v=1"))
@@ -83,15 +201,152 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
       H = House3D($("c"), { markers: true });
       if(S.wx.weather) H.set({ weather: S.wx.weather, wind: S.wx.wind });
       if(S.doors) window.pablo.doors(S.doors);
-      if(S.mode) window.pablo.alarm(S.mode, S.phase, S.entry);
-      draw();
+      if(S.mode) H.set({ armed: S.mode !== "off" });
+      if(S.lights !== null) H.set({ lights: S.lights });
     })
-    .catch(() => flat("The 3D house couldn't start on this screen."));
+    .catch(() => { $("flat").style.display = "grid"; $("flat").textContent = "The house couldn't be drawn on this screen."; });
+
+  // ---------------- clock and status ----------------
+  function clock(){
+    const d = new Date();
+    $("time").textContent = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }).replace(/\s?[AP]M$/, "");
+    const day = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: TZ });
+    $("date").innerHTML = esc(day) + (S.wx.temp != null ? "<br>" + S.wx.temp + "° and " + SKY[S.wx.weather] : "");
+  }
+  function state(){
+    const open = S.doors ? Object.keys(S.doors).filter(k => S.doors[k]) : [];
+    const siren = S.phase === "siren", count = S.phase === "count", exit = S.phase === "exit";
+    const armed = { home: "Armed for home", away: "Armed for away", basement: "Basement armed" }[S.mode];
+    let t;
+    if(siren) t = "Alarm. " + (S.entry || "A door") + " opened.";
+    else if(count) t = (S.entry || "A door") + " opened. Enter the code.";
+    else if(!S.doors && !S.mode) t = "Waiting for the TV";
+    else {
+      const doors = !S.doors ? "" : open.length === 0 ? "All four doors are closed." : open.length === 1 ? open[0] + " is open." : open.slice(0, -1).join(", ") + " and " + open[open.length - 1] + " are open.";
+      t = (armed ? armed + (exit ? ", starting." : ".") : "Disarmed.") + " " + doors;
+    }
+    $("state").className = "state" + (siren || count ? " bad" : open.length ? " warn" : "");
+    $("state").querySelector("span").textContent = t;
+    $("k-alarm").classList.toggle("alert", siren || count);
+  }
+
+  // ---------------- Pablo Show tells us things ----------------
+  window.pablo = {
+    doors(o){
+      S.doors = o || {};
+      if(H){ const d = {}; Object.keys(S.doors).forEach(k => d[k] = S.doors[k] ? "open" : "closed"); H.set({ doors: d }); }
+      state();
+    },
+    alarm(mode, phase, entry){
+      S.mode = mode || ""; S.phase = phase || "idle"; S.entry = entry && entry !== "-" ? entry : "";
+      if(H) H.set({ armed: S.mode && S.mode !== "off" });
+      state();
+    },
+    lights(on){
+      S.lights = on === null || on === undefined ? null : !!on;
+      $("k-lights").classList.toggle("lit", S.lights === true);
+      if(H) H.set({ lights: S.lights });
+    },
+    brain(ok){
+      S.brain = !!ok;
+      $("top").className = ok ? "" : "off";
+      $("top").querySelector("span").textContent = ok ? "Pablo is listening" : "Connecting to Pablo's brain";
+    },
+    remoteDone(ok, msg){ $("rsay").textContent = ok ? "Controls the living room TV" : (msg || "The remote didn't answer."); },
+    close(){ closeSheet(); },
+    pause(p){ if(H) H.pause(!!p); }
+  };
+
+  // ---------------- sheets ----------------
+  const SHOWS = [["Baby Shark", "#F2C14E"], ["Ms. Rachel", "#E58FB1"], ["Elmo", "#E5624F"], ["CoComelon", "#7CC3E8"],
+    ["Finny the Shark", "#5FA8D3"], ["Pinkfong", "#F08FC0"], ["Super Simple Songs", "#9BD18B"], ["A mix", "#C9A76B"]];
+  $("shows").innerHTML = SHOWS.map(([n, c]) => `<button class="show" data-ask="${esc(n === "A mix" ? "Play a mix for Sebastian" : "Play " + n)}"><i style="background:${c}"></i><b>${esc(n === "A mix" ? "A mix of his shows" : n)}</b><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`).join("");
+  $("tvapps").innerHTML = ["Netflix", "YouTube", "Fireplace", "Aquarium", "Nap"].map(a => `<button class="rb" data-launch="${a}">${a}</button>`).join("");
+
+  function brainBase(){ try { const ip = N && N.brain(); return ip ? "http://" + ip + ":11440" : ""; } catch(e){ return ""; } }
+  function ago(ms){
+    if(!ms) return "No one seen today";
+    const m = Math.round((Date.now() - ms) / 60000);
+    if(m < 1) return "Person just now";
+    if(m < 60) return "Person " + m + " min ago";
+    const d = new Date(ms);
+    return (Date.now() - ms < 86400000 ? "Person at " : "Person ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
+  }
+  function camTiles(boxId, only){
+    let list = [];
+    try { list = JSON.parse((N && N.cams()) || "{}").cams || []; } catch(e){}
+    if(only) list = list.filter(c => /front/i.test(c.name));
+    const base = brainBase();
+    const box = $(boxId);
+    if(!list.length){ box.className = "empty"; box.textContent = "The cameras aren't connected. Pablo's brain on the gaming PC needs to be on."; return; }
+    box.className = "cams";
+    box.innerHTML = list.map(c => {
+      const hot = c.person && Date.now() - c.person < 30 * 60000;
+      return `<button class="cam${hot ? " hot" : ""}" data-cam="${c.ch}" data-name="${esc(c.name)}"><div class="img"><img data-src="${base}/portal/snap?ch=${c.ch}" alt=""><span class="tag">Live</span></div><b>${esc(c.name.replace(/\s*cam$/i, ""))}</b><em>${esc(ago(c.person))}</em></button>`;
+    }).join("");
+    refreshSnaps(boxId);
+  }
+  function refreshSnaps(boxId){
+    $(boxId).querySelectorAll("img[data-src]").forEach(img => {
+      const n = new Image();
+      n.onload = () => { img.src = n.src; img.classList.add("ok"); };
+      n.src = img.dataset.src + "&t=" + Date.now();
+    });
+  }
+  function openSheet(id){
+    closeSheet(true);
+    open = id;
+    $("s-" + id).classList.add("on"); $("dim").classList.add("on");
+    document.querySelector(`.k[data-key="${id}"]`).classList.add("sel");
+    if(id === "cam"){ camTiles("cams"); camTimer = setInterval(() => refreshSnaps("cams"), 3000); }
+    if(id === "door"){ camTiles("doorcam", true); camTimer = setInterval(() => refreshSnaps("doorcam"), 3000); }
+    if(id === "rem") $("rsay").textContent = "Controls the living room TV";
+    idle();
+  }
+  function closeSheet(quiet){
+    if(camTimer){ clearInterval(camTimer); camTimer = null; }
+    document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on"));
+    document.querySelectorAll(".k.sel").forEach(k => k.classList.remove("sel"));
+    if(!quiet) $("dim").classList.remove("on");
+    open = null;
+  }
+  // a sheet left open goes away by itself after a minute and a half
+  let idleT = null;
+  function idle(){ clearTimeout(idleT); if(open) idleT = setTimeout(() => { closeSheet(); }, 90000); }
+
+  // ---------------- taps ----------------
+  document.addEventListener("click", e => {
+    idle();
+    const k = e.target.closest("[data-key]");
+    if(k){
+      const id = k.dataset.key;
+      if(id === "alarm"){ closeSheet(); N && N.alarm(); return; }
+      if(id === "apps"){ closeSheet(); N && N.apps(); return; }
+      if(id === "lights"){ if(N){ const want = S.lights !== true; window.pablo.lights(want); N.lights(want); } return; }
+      if(open === id) closeSheet(); else openSheet(id);
+      return;
+    }
+    if(e.target.closest("[data-close]") || e.target.id === "dim"){ closeSheet(); return; }
+    const a = e.target.closest("[data-ask]");
+    if(a){ closeSheet(); N && N.ask(a.dataset.ask); return; }
+    const r = e.target.closest("[data-remote]");
+    if(r){ N && N.remote(r.dataset.remote, ""); return; }
+    const l = e.target.closest("[data-launch]");
+    if(l){ N && N.remote("launch", l.dataset.launch); return; }
+    const c = e.target.closest("[data-cam]");
+    if(c){ N && N.camera(+c.dataset.cam, c.dataset.name); return; }
+  });
+  // hold the clock for Pablo's settings
+  let holdT = null;
+  $("clock").addEventListener("pointerdown", () => { holdT = setTimeout(() => N && N.settings(), 900); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("clock").addEventListener(ev, () => clearTimeout(holdT)));
 
   weather();
-  setInterval(weather, 60 * 60 * 1000);   // hourly
-  setInterval(draw, 30 * 1000);           // the clock and sun line
-  draw();
+  setInterval(weather, 60 * 60 * 1000);
+  clock(); setInterval(clock, 15000);
+  state();
+  window.pablo.brain(S.brain);
+  if(N){ try { N.ready(); } catch(e){} }
 })();
 </script>
 </body>
