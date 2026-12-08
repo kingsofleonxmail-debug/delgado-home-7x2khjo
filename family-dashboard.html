@@ -12,12 +12,16 @@
    so we also look for a TV device or a 16:9 big screen without a mouse. ?tv=1 forces it on, ?tv=0 off. */
 (function(){
   const q = new URLSearchParams(location.search).get("tv");
+  /* ?portal=1: Pablo Show on the Meta Portal shows only the live 3D house, full screen */
+  const portal = new URLSearchParams(location.search).get("portal") === "1";
+  document.documentElement.classList.toggle("portal", portal);
   function detect(){
     let tv;
     if(q === "1") tv = true; else if(q === "0") tv = false;
     else tv = /Android TV|AndroidTV|GoogleTV|Google TV|Chromecast|\bAFT|BRAVIA|SMART-?TV|Tizen|Web0S|webOS|HbbTV|NetCast|Roku|CrKey/i.test(navigator.userAgent)
       || matchMedia("(min-width:1300px)").matches
       || matchMedia("(min-width:900px) and (min-height:480px) and (min-aspect-ratio:16/9) and (max-aspect-ratio:2/1) and (hover:none)").matches;
+    if(portal) tv = false;
     document.documentElement.classList.toggle("tv", tv);
   }
   detect(); addEventListener("resize", detect);
@@ -776,6 +780,13 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 .h3cam.hot{border-color:rgba(232,162,58,.55)}.h3cam.hot span{color:#f3c27a}.h3cam.hot span i{background:#e8a23a}
 @media(min-width:700px){.ho-phone{display:none !important}}
 body.viewing .ho-phone{display:none !important}
+/* Portal kiosk (?portal=1): the 3D house fills the screen, everything else stays hidden */
+html.portal body{visibility:hidden;overflow:hidden}
+html.portal .ho-phone{display:flex !important}
+html.portal #h3d{visibility:visible;position:fixed;inset:0;height:auto;min-height:0;border-radius:0;border:0;z-index:45}
+html.portal #h3d .h3chip.st{left:18px;top:16px;font-size:1rem;padding:8px 14px}
+html.portal #h3d .h3chip.tm{display:none}
+html.portal #lock{visibility:visible}
 
 @media(max-width:1100px){.ho-cards{grid-template-columns:1fr 1fr}.ho-main{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){[data-theme="blueprint"] .ni{transition:none}}
@@ -2897,6 +2908,7 @@ function renderNav(){
   renderHome();
 }
 const isPhone = () => matchMedia("(max-width:699px)").matches;
+const PORTAL = document.documentElement.classList.contains("portal");
 /* ---------- Sheepdog Run (game.html) ---------- */
 function gameLine(){
   const b = store.get("fd-game-board", {}) || {}, l = store.get("fd-game-best", {}) || {};
@@ -3295,7 +3307,7 @@ function h3Weather(){
   return { weather: kind, wind: typeof w === "number" ? Math.round(w) : undefined };
 }
 function h3Feed(){
-  if(!isPhone() || SOLO >= 0) return;
+  if((!isPhone() && !PORTAL) || SOLO >= 0) return;
   $("hoPhone").hidden = false;
   if(!H3.out && !H3.failed){ h3Load(); }
   const d = typeof ALARM !== "undefined" ? ALARM.st : null, st = d ? houseState() : null;
@@ -3322,7 +3334,7 @@ function h3Feed(){
 $("h3back").addEventListener("click", h3Out);
 $("h3fl").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if(b && H3.inn) H3.inn.floor(b.dataset.f); });
 $("h3cams").addEventListener("click", e => { const b = e.target.closest("[data-cam]"); if(!b || !H3.out) return; h3Out(); H3.out.focus(b.dataset.cam); $("h3d").scrollIntoView({ behavior:"smooth", block:"center" }); });
-setInterval(() => { if(isPhone() && SOLO < 0 && !document.body.classList.contains("viewing") && document.visibilityState === "visible") pullAlarm(); }, 15000);
+setInterval(() => { if((isPhone() || PORTAL) && SOLO < 0 && !document.body.classList.contains("viewing") && document.visibilityState === "visible") pullAlarm(); }, PORTAL ? 20000 : 15000);
 setInterval(() => { if(H3.out) h3Feed(); }, 5000);
 /* ---------- Home overview (Blueprint): status cards, house map, today ---------- */
 function homeCards(){
