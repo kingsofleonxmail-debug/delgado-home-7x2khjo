@@ -20,6 +20,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
+    <!-- Lets the clock on the Home status widget open Tiempo, the clock app -->
+    <queries>
+        <package android:name="com.delgado.tiempo" />
+    </queries>
+
     <application
         android:label="Delgado Family"
         android:icon="@mipmap/ic_launcher"
