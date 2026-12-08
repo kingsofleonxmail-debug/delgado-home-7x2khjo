@@ -93,6 +93,7 @@ function doPost(e) {
   if (body.action === "wled") return handleWled(body);           // TV lights (WLED strip), relayed by the TV
   if (body.action === "house") return handleHouse(body);         // cameras + Pablo relay (uses "op" too)
   if (body.action === "alarm") return handleAlarm(body);         // home alarm (uses "op" too)
+  if (body.action === "net") return handleNet(body);             // Network: usage, pausing, bedtime (uses "op" too)
   if (body.op && String(body.op).indexOf("shop") === 0) return handleShopOp(body);
   if (body.op && String(body.op).indexOf("shift") === 0) return handleShiftOp(body);
   if (body.op && String(body.op).indexOf("cd") === 0) return handleCountdownOp(body);
@@ -2173,4 +2174,358 @@ function alarmLink(q) {
     '<div style="font:18px system-ui;background:#080D1B;color:#E8EEFB;padding:40px 24px;min-height:100vh">' +
     '<h2 style="color:#22D3EE">🛡️ Delgado alarm</h2><p>' + esc(msg) + '</p><p><a href="' + ALARM_DASH +
     '" style="color:#22D3EE">Open the alarm on the dashboard</a></p></div>').setTitle("Alarm");
+}
+
+
+// ---------- Network: who used the internet, pausing devices, bedtime ----------
+// The Flint 3 router runs router/delgado-net.sh. It sends each day's per-device totals ("usage")
+// and asks every 30 seconds which devices should be paused right now ("poll").
+// The dashboard's Network section reads and changes everything else, but only with the network PIN:
+// add NET_PIN in Project Settings > Script Properties (only Dad and Mom should know it, the boys shouldn't).
+const NET_PIN = (SETTINGS.getProperty("NET_PIN") || "").trim();
+const NET_DASH = "https://kingsofleonxmail-debug.github.io/delgado-home-7x2khjo/family-dashboard.html#net";
+const NET_OWNERS = ["Dad", "Mom", "Julien", "Vinny", "House"];
+const NET_BED_PEOPLE = ["Julien", "Vinny"];
+const NET_KEEP_DAYS = 21;
+// Devices the house already reserves an address for get a name the first time they show up (rename any of them later)
+const NET_KNOWN_IPS = {
+  "192.168.1.21": ["Google TV", "House", "tv"], "192.168.1.10": ["Camera Home Hub", "House", "cam"],
+  "192.168.1.12": ["Gaming PC", "Dad", "pc"], "192.168.1.13": ["Christmas lights plug", "House", "plug"],
+  "192.168.1.8": ["Bike charger plug", "House", "plug"], "192.168.1.42": ["Alarm gateway", "House", "plug"]
+};
+
+function netProp(k, fallback) { try { const v = SETTINGS.getProperty(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; } }
+function netSave(k, v) { SETTINGS.setProperty(k, JSON.stringify(v)); }
+function netDevs() { return netProp("net-dev", { d: [] }); }
+function netCfg() {
+  const c = netProp("net-cfg", {});
+  c.bed = c.bed || {}; c.more = c.more || {}; c.skip = c.skip || {}; c.pause = c.pause || {}; c.sent = c.sent || {};
+  if (c.tg === undefined) c.tg = true;
+  NET_BED_PEOPLE.forEach(function (p) { if (!c.bed[p]) c.bed[p] = { on: false, s: ["21:30", "06:30"], w: ["23:00", "08:00"] }; });
+  return c;
+}
+function netDay(date) { return netProp("net-day-" + date, null); }
+function netDate(ms) { return Utilities.formatDate(new Date(ms), Session.getScriptTimeZone(), "yyyy-MM-dd"); }
+function netAt(date, hm) { return Utilities.parseDate(date + " " + hm, Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm").getTime(); }
+function netAddDays(date, n) { return netDate(netAt(date, "12:00") + n * 864e5); }
+function netMac(s) { s = String(s || "").toLowerCase().trim(); return /^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/.test(s) ? s : ""; }
+function netClean(s, n) { return String(s || "").replace(/[^\w .'’&()+-]/g, "").trim().slice(0, n || 30); }
+function netGuessKind(host) {
+  const h = String(host || "").toLowerCase();
+  if (/ps5|playstation|xbox|switch|nintendo/.test(h)) return "game";
+  if (/iphone|galaxy|android|pixel|fold|phone/.test(h)) return "phone";
+  if (/ipad|tab/.test(h)) return "tablet";
+  if (/tv|chromecast|roku|fire|google-tv|streamer/.test(h)) return "tv";
+  if (/shelly|esp|wled|plug|tasmota/.test(h)) return "plug";
+  if (/reolink|cam|hub/.test(h)) return "cam";
+  if (/desktop|laptop|pc|macbook|win/.test(h)) return "pc";
+  if (/echo|amazon|show/.test(h)) return "speaker";
+  return "unknown";
+}
+
+function handleNet(b) {
+  const op = String(b.op || "");
+  if (op === "poll") return json(netPoll());
+  if (op === "usage") return netUsage(b);
+  if (!NET_PIN) return json({ error: "no pin", message: "Add NET_PIN in the Apps Script's Script Properties first." });
+  if (String(b.pin || "") !== NET_PIN) { Utilities.sleep(1200); return json({ error: "bad pin" }); }
+  if (op === "get") return json(netGet());
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const out = netChange(op, b);
+    CacheService.getScriptCache().remove("net-block");
+    return json(out);
+  } finally { lock.releaseLock(); }
+}
+
+// Which devices are paused right now, as "mac-untilSeconds" (0 = until resumed). Cached briefly: the router asks often.
+function netPoll() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get("net-block");
+  const r = netProp("net-router", {});
+  if (!r.polled || Date.now() - r.polled > 5 * 60000) { r.polled = Date.now(); netSave("net-router", r); }
+  if (hit) return { ok: true, block: JSON.parse(hit) };
+  const act = netActive(netDevs(), netCfg(), Date.now());
+  const block = Object.keys(act).map(function (m) { return m + "-" + Math.round(act[m].until / 1000); });
+  cache.put("net-block", JSON.stringify(block), 60);
+  return { ok: true, block: block };
+}
+
+// When does a person's bedtime cover "now"? Evenings Sun–Thu use school-night hours, Fri–Sat weekend hours.
+function netBedWindow(cfg, person, now) {
+  const bed = cfg.bed[person];
+  if (!bed || !bed.on) return null;
+  const today = netDate(now);
+  for (let i = 0; i <= 1; i++) {
+    const eve = netAddDays(today, -i);
+    if (cfg.skip[person] === eve) continue;
+    const dow = Number(Utilities.formatDate(new Date(netAt(eve, "12:00")), Session.getScriptTimeZone(), "u"));   // 1 Mon .. 7 Sun
+    const hours = dow === 5 || dow === 6 ? bed.w : bed.s;
+    let start = netAt(eve, hours[0]);
+    const end = netAt(hours[1] > hours[0] ? eve : netAddDays(eve, 1), hours[1]);
+    const more = cfg.more[person];
+    if (more && more.night === eve && more.until > start) start = more.until;
+    if (now >= start && now < end) return { start: start, until: end, night: eve };
+  }
+  return null;
+}
+
+// mac -> { until (ms, 0 = until resumed), why }
+function netActive(devs, cfg, now) {
+  const out = {};
+  const put = function (mac, until, why) {
+    const cur = out[mac];
+    if (!cur || (cur.until !== 0 && (until === 0 || until > cur.until))) out[mac] = { until: until, why: why };
+  };
+  devs.d.forEach(function (d) {
+    const p = cfg.pause[d.id];
+    if (p !== undefined && (p === 0 || p > now)) d.m.forEach(function (m) { put(m, p, "paused"); });
+    if (NET_BED_PEOPLE.indexOf(d.o) >= 0) {
+      const w = netBedWindow(cfg, d.o, now);
+      if (w) d.m.forEach(function (m) { put(m, w.until, "bedtime"); });
+    }
+  });
+  return out;
+}
+
+// The router's report: today so far (every 30 min), or a finished day (just after midnight)
+function netUsage(b) {
+  const date = String(b.date || "");
+  if (!validDate(date)) return json({ ok: false, error: "bad date" });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let final = false;
+  try {
+    // per-device bytes from nlbwmon: {"columns":[...,"mac",...,"rx_bytes",...,"tx_bytes"], "data":[[...]]}
+    const cols = (b.data && b.data.columns) || [], rows = (b.data && b.data.data) || [];
+    const ci = function (n) { return cols.indexOf(n); };
+    const iM = ci("mac"), iR = ci("rx_bytes"), iT = ci("tx_bytes");
+    const u = {};
+    if (iM >= 0 && iR >= 0 && iT >= 0) rows.forEach(function (r) {
+      const m = netMac(r[iM]); if (!m) return;
+      const rx = Number(r[iR]) || 0, tx = Number(r[iT]) || 0;
+      const cur = u[m] || [0, 0]; cur[0] += rx; cur[1] += tx; u[m] = cur;
+    });
+    Object.keys(u).forEach(function (m) { if (u[m][0] + u[m][1] < 100000) delete u[m]; });   // under 0.1 MB: skip
+    const prev = netDay(date);
+    if (prev && prev.f && !b.final) return json({ ok: true, kept: "final" });   // a late "today" never replaces a finished day
+    if (prev && !rows.length && Object.keys(prev.u).length) return json({ ok: true, kept: "no data from the router" });
+    const wan = Array.isArray(b.wan) ? [Number(b.wan[0]) || 0, Number(b.wan[1]) || 0] : [0, 0];
+    netSave("net-day-" + date, { u: u, w: wan, at: Date.now(), f: !!b.final });
+    final = !!b.final;
+
+    // what the router sees: names and addresses from DHCP, and who's online
+    const seen = netProp("net-seen", {}), now = Date.now();
+    (b.leases || []).forEach(function (line) {
+      const p = String(line).split(/\s+/), m = netMac(p[0]); if (!m) return;
+      const s = seen[m] || ["", "", now, now];
+      s[0] = String(p[1] || s[0]).slice(0, 39); s[1] = p[2] && p[2] !== "*" ? netClean(p[2], 24) : s[1]; s[3] = now; seen[m] = s;
+    });
+    const online = [];
+    (b.online || []).forEach(function (x) { const m = netMac(x); if (!m) return; online.push(m); const s = seen[m] || ["", "", now, now]; s[3] = now; seen[m] = s; });
+    Object.keys(u).forEach(function (m) { if (!seen[m]) seen[m] = ["", "", now, now]; });
+    const keys = Object.keys(seen).sort(function (a, c) { return seen[c][3] - seen[a][3]; });
+    keys.slice(90).forEach(function (m) { delete seen[m]; });   // keep the 90 most recent (property size limit)
+    netSave("net-seen", seen);
+    const r = netProp("net-router", {}); r.at = now; r.v = b.v || 0; r.online = online.slice(0, 80); netSave("net-router", r);
+
+    netAutoName(String(b.people || ""), seen);
+    netCleanup();
+  } finally { lock.releaseLock(); }
+  if (final) netNightly(date);
+  return json({ ok: true });
+}
+
+// Family phones (from the presence settings on the router) and the reserved-address devices get named automatically
+function netAutoName(people, seen) {
+  const devs = netDevs();
+  let changed = false;
+  const owner = function (mac) { return devs.d.find(function (d) { return d.m.indexOf(mac) >= 0; }); };
+  people.split(/\s+/).forEach(function (pair) {
+    const who = pair.split("=")[0], macs = (pair.split("=")[1] || "").split(",").map(netMac).filter(Boolean);
+    if (!who || !macs.length || NET_OWNERS.indexOf(who) < 0) return;
+    let d = macs.map(owner).find(Boolean);
+    if (!d) { d = { id: "d" + Utilities.getUuid().slice(0, 8), n: who + "'s phone", o: who, k: "phone", m: [] }; devs.d.push(d); changed = true; }
+    macs.forEach(function (m) { if (!owner(m)) { d.m.push(m); changed = true; } });
+  });
+  Object.keys(seen).forEach(function (m) {
+    const k = NET_KNOWN_IPS[seen[m][0]];
+    if (k && !owner(m)) { devs.d.push({ id: "d" + Utilities.getUuid().slice(0, 8), n: k[0], o: k[1], k: k[2], m: [m] }); changed = true; }
+  });
+  if (changed) netSave("net-dev", devs);
+}
+
+function netCleanup() {
+  const cut = netAddDays(netDate(Date.now()), -NET_KEEP_DAYS);
+  SETTINGS.getKeys().forEach(function (k) { if (k.indexOf("net-day-") === 0 && k.slice(8) < cut) SETTINGS.deleteProperty(k); });
+  const cfg = netCfg(), now = Date.now();
+  let changed = false;
+  Object.keys(cfg.pause).forEach(function (id) { if (cfg.pause[id] !== 0 && cfg.pause[id] < now) { delete cfg.pause[id]; changed = true; } });
+  Object.keys(cfg.sent).forEach(function (d) { if (d < cut) { delete cfg.sent[d]; changed = true; } });
+  if (changed) netSave("net-cfg", cfg);
+}
+
+function netGet() {
+  const now = Date.now(), today = netDate(now);
+  const devs = netDevs(), cfg = netCfg(), days = {};
+  for (let i = 0; i < 15; i++) { const d = netAddDays(today, -i), v = netDay(d); if (v) days[d] = v; }
+  const act = netActive(devs, cfg, now), bed = {};
+  NET_BED_PEOPLE.forEach(function (p) {
+    const w = netBedWindow(cfg, p, now);
+    const eve = Number(Utilities.formatDate(new Date(now), Session.getScriptTimeZone(), "H")) < 12 ? netAddDays(today, -1) : today;
+    bed[p] = w ? { on: true, until: w.until } : { on: false, next: netNextBed(cfg, p, now), skipped: cfg.skip[p] === eve };
+  });
+  return { ok: true, now: now, today: today, devices: devs.d, seen: netProp("net-seen", {}), days: days, router: netProp("net-router", {}),
+           cfg: { bed: cfg.bed, more: cfg.more, skip: cfg.skip, pause: cfg.pause, tg: cfg.tg }, active: act, bedNow: bed, owners: NET_OWNERS, bedPeople: NET_BED_PEOPLE };
+}
+function netNextBed(cfg, person, now) {   // when tonight's (or the next) bedtime starts
+  for (let m = 15; m <= 36 * 60; m += 15) { if (netBedWindow(cfg, person, now + m * 60000)) return now + m * 60000; }
+  return 0;
+}
+
+function netChange(op, b) {
+  const devs = netDevs(), cfg = netCfg(), now = Date.now();
+  const byId = function (id) { return devs.d.find(function (d) { return d.id === id; }); };
+  const targets = function () {   // device ids from b.ids and/or b.owners
+    const ids = (Array.isArray(b.ids) ? b.ids : []).filter(byId);
+    (Array.isArray(b.owners) ? b.owners : []).forEach(function (o) { devs.d.forEach(function (d) { if (d.o === o && ids.indexOf(d.id) < 0) ids.push(d.id); }); });
+    return ids;
+  };
+  if (op === "name") {
+    // name a device: an existing one by id, or a new one from a MAC the router saw
+    let d = b.id ? byId(b.id) : null;
+    const mac = netMac(b.mac);
+    if (!d && mac) { d = devs.d.find(function (x) { return x.m.indexOf(mac) >= 0; }); }
+    if (!d && mac) { d = { id: "d" + Utilities.getUuid().slice(0, 8), n: "", o: "House", k: "unknown", m: [mac] }; devs.d.push(d); }
+    if (!d) return { ok: false, error: "no such device" };
+    if (typeof b.name === "string" && netClean(b.name)) d.n = netClean(b.name);
+    if (NET_OWNERS.indexOf(b.owner) >= 0) d.o = b.owner;
+    if (typeof b.kind === "string" && /^[a-z]{2,10}$/.test(b.kind)) d.k = b.kind;
+    // merge: the same device seen under another address (an iPhone on Fatboy and Fatboy-5G)
+    netMac(b.addMac) && devs.d.forEach(function (x) { x.m = x.m.filter(function (m) { return m !== netMac(b.addMac); }); });
+    if (netMac(b.addMac)) d.m.push(netMac(b.addMac));
+    devs.d = devs.d.filter(function (x) { return x.m.length; });
+    netSave("net-dev", devs);
+    return { ok: true, id: d.id };
+  }
+  if (op === "forget") {
+    devs.d = devs.d.filter(function (d) { return d.id !== b.id; });
+    delete cfg.pause[b.id];
+    netSave("net-dev", devs); netSave("net-cfg", cfg);
+    return { ok: true };
+  }
+  if (op === "pause") {
+    const min = Number(b.minutes) || 0;   // 0 = until resumed
+    const ids = targets();
+    ids.forEach(function (id) { cfg.pause[id] = min > 0 ? now + Math.min(min, 7 * 1440) * 60000 : 0; });
+    netSave("net-cfg", cfg);
+    return { ok: true, paused: ids.length };
+  }
+  if (op === "resume") {
+    const ids = targets();
+    ids.forEach(function (id) { delete cfg.pause[id]; });
+    // resuming during bedtime also lets that person stay up tonight
+    devs.d.filter(function (d) { return ids.indexOf(d.id) >= 0; }).forEach(function (d) {
+      const w = NET_BED_PEOPLE.indexOf(d.o) >= 0 && netBedWindow(cfg, d.o, now);
+      if (w && b.bedtime === true) cfg.skip[d.o] = w.night;
+    });
+    netSave("net-cfg", cfg);
+    return { ok: true };
+  }
+  if (op === "bed") {
+    const p = b.person;
+    if (NET_BED_PEOPLE.indexOf(p) < 0) return { ok: false, error: "bedtime is for " + NET_BED_PEOPLE.join(" and ") };
+    const hm = function (x, d) { return Array.isArray(x) && x.length === 2 && x.every(function (t) { return /^\d\d:\d\d$/.test(t); }) ? x : d; };
+    const cur = cfg.bed[p];
+    cfg.bed[p] = { on: b.on === undefined ? cur.on : !!b.on, s: hm(b.s, cur.s), w: hm(b.w, cur.w) };
+    netSave("net-cfg", cfg);
+    return { ok: true };
+  }
+  if (op === "more") {   // +minutes tonight, for one person or both
+    const people = NET_BED_PEOPLE.filter(function (p) { return !b.person || b.person === p; });
+    const add = Math.max(5, Math.min(Number(b.minutes) || 30, 240)) * 60000;
+    people.forEach(function (p) {
+      // tonight = the bedtime happening now, or the next one to start
+      const w = netBedWindow(cfg, p, now) || netBedWindow(cfg, p, netNextBed(cfg, p, now) || now);
+      if (!w) return;
+      cfg.more[p] = { night: w.night, until: Math.max(now, w.start) + add };
+    });
+    netSave("net-cfg", cfg);
+    return { ok: true };
+  }
+  if (op === "skip") {   // no bedtime tonight (or undo that)
+    const p = b.person;
+    if (NET_BED_PEOPLE.indexOf(p) < 0) return { ok: false };
+    const w = netBedWindow(cfg, p, now) || netBedWindow(cfg, p, netNextBed(cfg, p, now) || now);
+    const eve = Number(Utilities.formatDate(new Date(now), Session.getScriptTimeZone(), "H")) < 12 ? netAddDays(netDate(now), -1) : netDate(now);
+    if (b.on === false) delete cfg.skip[p]; else cfg.skip[p] = w ? w.night : eve;
+    netSave("net-cfg", cfg);
+    return { ok: true };
+  }
+  if (op === "tg") { cfg.tg = !!b.on; netSave("net-cfg", cfg); return { ok: true }; }
+  return { ok: false, error: "unknown op" };
+}
+
+// ---- nightly Telegram (sent when the router hands in a finished day) ----
+function netNames() {
+  const devs = netDevs(), seen = netProp("net-seen", {}), byMac = {};
+  devs.d.forEach(function (d) { d.m.forEach(function (m) { byMac[m] = d; }); });
+  return { dev: function (m) { return byMac[m]; },
+           name: function (m) { const d = byMac[m]; return d && d.n ? d.n : (seen[m] && seen[m][1]) || "Unknown " + m.slice(-5); }, seen: seen };
+}
+function netGB(bytes) { const g = bytes / 1e9; return g >= 10 ? Math.round(g) + " GB" : g >= 0.1 ? g.toFixed(1) + " GB" : Math.max(1, Math.round(bytes / 1e6)) + " MB"; }
+function netTotals(days) {   // combine days: device id (or mac when unnamed) -> bytes
+  const N = netNames(), out = {};
+  days.forEach(function (day) {
+    if (!day) return;
+    Object.keys(day.u).forEach(function (m) {
+      const d = N.dev(m), key = d ? d.id : m;
+      const cur = out[key] || { name: d ? (d.n || N.name(m)) : N.name(m), owner: d ? d.o : "", bytes: 0 };
+      cur.bytes += day.u[m][0] + day.u[m][1]; out[key] = cur;
+    });
+  });
+  return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return b.bytes - a.bytes; });
+}
+
+function netNightly(date) {
+  const cfg = netCfg();
+  if (cfg.tg === false || cfg.sent[date] || !TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const day = netDay(date); if (!day) return;
+  cfg.sent[date] = true; netSave("net-cfg", cfg);
+  const text = netNightlyText(date, day);
+  TELEGRAM_CHAT_ID.split(",").map(function (c) { return c.trim(); }).filter(Boolean).forEach(function (chat) {
+    telegram("sendMessage", { chat_id: chat, text: text, parse_mode: "HTML", disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: [[{ text: "Open Network", url: NET_DASH }]] } });
+  });
+}
+function netNightlyText(date, day) {
+  const tz = Session.getScriptTimeZone(), N = netNames();
+  let rx = 0, tx = 0;
+  Object.keys(day.u).forEach(function (m) { rx += day.u[m][0]; tx += day.u[m][1]; });
+  const top = netTotals([day]).slice(0, 10);
+  let t = "\uD83D\uDCF6 <b>Internet \u00B7 " + esc(Utilities.formatDate(new Date(netAt(date, "12:00")), tz, "EEEE, MMM d")) + "</b>\n";
+  t += netGB(rx + tx) + " total \u00B7 \u2193 " + netGB(rx) + " \u00B7 \u2191 " + netGB(tx) + "\n\n";
+  t += top.map(function (r, i) { return (i + 1) + ". " + esc(r.name) + " \u2014 " + netGB(r.bytes); }).join("\n") || "No usage counted.";
+  const fresh = Object.keys(day.u).filter(function (m) { return !N.dev(m) && N.seen[m] && N.seen[m][2] > netAt(date, "00:00") - 3600e3; });   // first seen that day (or since)
+  if (fresh.length) t += "\n\n\uD83C\uDD95 " + fresh.length + " new device" + (fresh.length > 1 ? "s" : "") + ": " +
+    fresh.slice(0, 4).map(function (m) { return esc(N.name(m)) + " (" + netGB(day.u[m][0] + day.u[m][1]) + ")"; }).join(", ");
+  // Sunday: add the last 7 days
+  if (Utilities.formatDate(new Date(netAt(date, "12:00")), tz, "u") === "7") {
+    const week = []; for (let i = 0; i < 7; i++) week.push(netDay(netAddDays(date, -i)));
+    const all = netTotals(week), sum = all.reduce(function (s, r) { return s + r.bytes; }, 0), per = {};
+    all.forEach(function (r) { const o = r.owner || "Unnamed"; per[o] = (per[o] || 0) + r.bytes; });
+    t += "\n\n\uD83D\uDCC5 <b>Last 7 days: " + netGB(sum) + "</b>\n" +
+      Object.keys(per).sort(function (a, b) { return per[b] - per[a]; }).map(function (o) { return "   " + esc(o) + " \u2014 " + netGB(per[o]); }).join("\n") +
+      "\nTop: " + all.slice(0, 3).map(function (r) { return esc(r.name) + " " + netGB(r.bytes); }).join(" \u00B7 ");
+  }
+  return t;
+}
+/** Try the nightly message from the editor: sends yesterday's numbers (if the router has sent them). */
+function testNetNightly() {
+  const d = netAddDays(netDate(Date.now()), -1), day = netDay(d) || netDay(netDate(Date.now()));
+  if (!day) { Logger.log("No network numbers yet: is the router service installed?"); return; }
+  const text = netNightlyText(netDay(d) ? d : netDate(Date.now()), day);
+  Logger.log(text);
+  if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) telegram("sendMessage", { chat_id: TELEGRAM_CHAT_ID.split(",")[0].trim(), text: text, parse_mode: "HTML" });
 }
