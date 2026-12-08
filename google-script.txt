@@ -1291,7 +1291,8 @@ function doorUploadLink(b) {
   const name = String(b.name || "clip.mp4").replace(/[\\/:*?"<>|]/g, "_").slice(0, 120);
   const mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(b.mime || "")) ? b.mime : "video/mp4";
   const tz = Session.getScriptTimeZone(), day = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
-  const folder = doorFolder([b.folder === "night" ? "Night" : "Clips", day]);
+  // "saved": clips picked by hand in Wandering Eyes stay in Drive (Doorbell › Saved), not moved to Photos
+  const folder = b.folder === "saved" ? doorFolder(["Saved"]) : doorFolder([b.folder === "night" ? "Night" : "Clips", day]);
   const headers = { Authorization: "Bearer " + ScriptApp.getOAuthToken(), "X-Upload-Content-Type": mime };
   if (Number(b.size) > 0) headers["X-Upload-Content-Length"] = String(Math.round(Number(b.size)));
   const res = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {
