@@ -59,7 +59,7 @@ class StatusWidget : AppWidgetProvider() {
 
         // ---- Weather: Open-Meteo (free, no key), same source and spot as the dashboard ----
         private const val WX_URL = "https://api.open-meteo.com/v1/forecast?latitude=41.3259&longitude=-75.7894" +
-            "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
+            "&current=temperature_2m,weather_code,is_day,wind_speed_10m&wind_speed_unit=mph&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto&forecast_days=1"
 
         /** Fetch and cache the weather; keeps the last good one if offline. Blocking. */
         private fun loadWeather(ctx: Context) {
@@ -94,24 +94,34 @@ class StatusWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.s_wx_desc, wxText(cur.optInt("weather_code", -1)).ifEmpty { "Pittston" })
                 v.setTextViewText(R.id.s_wx_hilo, "H ${Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0))}°  ·  L ${Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0))}°")
                 v.setViewVisibility(R.id.s_wx, View.VISIBLE)
-                showScene(ctx, v, sceneFor(cur.optInt("weather_code", -1), cur.optInt("is_day", 1) == 1))
+                showScene(ctx, v, sceneFor(cur.optInt("weather_code", -1), cur.optInt("is_day", 1) == 1, cur.optDouble("wind_speed_10m", 0.0)))
             } catch (_: Exception) { v.setViewVisibility(R.id.s_wx, View.GONE); showScene(ctx, v, null) }
         }
 
         // ---- Weather scene behind the clock ----
-        val LOOKS = listOf("auto", "sun", "night", "partly", "clouds", "rain", "snow", "storm", "fog")
-        private val SCENES = mapOf("sun" to R.id.wx_sun, "night" to R.id.wx_night, "partly" to R.id.wx_partly, "clouds" to R.id.wx_clouds,
-            "rain" to R.id.wx_rain, "snow" to R.id.wx_snow, "storm" to R.id.wx_storm, "fog" to R.id.wx_fog)
+        // Daytime (d_) and night (n_) versions of each weather. Settings can pin one to preview it.
+        val WEATHERS = listOf("clear", "partly", "clouds", "fog", "rain", "storm", "snow", "windy")
+        val LOOKS = listOf("auto") + WEATHERS.map { "d_$it" } + WEATHERS.map { "n_$it" }
+        private val SCENES = mapOf(
+            "d_clear" to R.id.wx_d_clear, "d_partly" to R.id.wx_d_partly, "d_clouds" to R.id.wx_d_clouds, "d_fog" to R.id.wx_d_fog,
+            "d_rain" to R.id.wx_d_rain, "d_storm" to R.id.wx_d_storm, "d_snow" to R.id.wx_d_snow, "d_windy" to R.id.wx_d_windy,
+            "n_clear" to R.id.wx_n_clear, "n_partly" to R.id.wx_n_partly, "n_clouds" to R.id.wx_n_clouds, "n_fog" to R.id.wx_n_fog,
+            "n_rain" to R.id.wx_n_rain, "n_storm" to R.id.wx_n_storm, "n_snow" to R.id.wx_n_snow, "n_windy" to R.id.wx_n_windy)
 
-        private fun sceneFor(code: Int, day: Boolean): String? = when (code) {
-            0, 1 -> if (day) "sun" else "night"
-            2 -> if (day) "partly" else "clouds"
-            3 -> "clouds"
-            45, 48 -> "fog"
-            51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> "rain"
-            71, 73, 75, 77, 85, 86 -> "snow"
-            95, 96, 99 -> "storm"
-            else -> null
+        /** Which scene the weather calls for: wind over 20 mph shows "windy" when it isn't raining, snowing or foggy. */
+        private fun sceneFor(code: Int, day: Boolean, windMph: Double): String? {
+            val w = when (code) {
+                0, 1 -> "clear"
+                2 -> "partly"
+                3 -> "clouds"
+                45, 48 -> "fog"
+                51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> "rain"
+                71, 73, 75, 77, 85, 86 -> "snow"
+                95, 96, 99 -> "storm"
+                else -> return null
+            }
+            val shown = if (windMph >= 20 && w in setOf("clear", "partly", "clouds")) "windy" else w
+            return (if (day) "d_" else "n_") + shown
         }
 
         /** Settings can pin a look (to preview each one); "auto" follows the real weather. */
@@ -120,7 +130,7 @@ class StatusWidget : AppWidgetProvider() {
 
         private fun showScene(ctx: Context, v: RemoteViews, auto: String?) {
             val l = look(ctx)
-            val pick = if (l == "auto") auto else l
+            val pick = if (l == "auto" || l !in SCENES) auto else l     // an old pinned look from before the redesign counts as Auto
             for ((name, id) in SCENES) v.setViewVisibility(id, if (name == pick) View.VISIBLE else View.GONE)
         }
 

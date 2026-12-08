@@ -116,12 +116,14 @@ class SettingsActivity : Activity() {
         val lookCard = card(col)
         lookCard.addView(label("WIDGET WEATHER LOOK"))
         lookCard.addView(small("The clock widget shows a quiet animation for the weather. Auto follows the real weather; tap to preview each look."))
-        val names = mapOf("auto" to "Auto (real weather)", "sun" to "Sunny", "night" to "Clear night", "partly" to "Partly cloudy",
-            "clouds" to "Cloudy", "rain" to "Rain", "snow" to "Snow", "storm" to "Storm", "fog" to "Fog")
+        val wxNames = mapOf("clear" to "Clear", "partly" to "Partly cloudy", "clouds" to "Cloudy", "fog" to "Fog",
+            "rain" to "Rain", "storm" to "Storm", "snow" to "Snow", "windy" to "Windy")
+        val names = mapOf("auto" to "Auto (real weather)") + StatusWidget.WEATHERS.flatMap {
+            listOf("d_$it" to "Day · " + wxNames[it], "n_$it" to "Night · " + wxNames[it]) }.toMap()
         lateinit var lookBtn: Button
-        lookBtn = button("Look: " + names[StatusWidget.look(this)]) {
+        lookBtn = button("Look: " + (names[StatusWidget.look(this)] ?: names["auto"])) {
             val all = StatusWidget.LOOKS
-            val next = all[(all.indexOf(StatusWidget.look(this)) + 1) % all.size]
+            val next = all[(all.indexOf(StatusWidget.look(this)).coerceAtLeast(0) + 1) % all.size]
             StatusWidget.setLook(this, next)
             lookBtn.text = "Look: " + names[next]
             thread { StatusWidget.refreshNow(this) }

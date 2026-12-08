@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget weather scene: day, clear (Dec 2026 redesign: sky panel + weather). Plays behind the flip clock inside a ProgressBar, the widget-safe way to animate. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
+          <group><clip-path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z" />
+            <path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z">
+              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="280"><item android:offset="0" android:color="#FF0E3457" /><item android:offset="1" android:color="#FF2B6390" /></gradient></aapt:attr>
+            </path>
+            <group android:name="halo" android:pivotX="262" android:pivotY="50">
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,50.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,50.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
+            </group>
+            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,50.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
+          </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="halo"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="scaleX" android:valueFrom="1" android:valueTo="1.12" android:duration="4200" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /><objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="1.12" android:duration="4200" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
+</animated-vector>
