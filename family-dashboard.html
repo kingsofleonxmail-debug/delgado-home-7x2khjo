@@ -639,6 +639,65 @@ body.scrolled .slimbar{transform:none;visibility:visible}
 .foot{margin-top:1.1rem;padding-top:.8rem;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;
   font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600}
 /* ---------- Blueprint theme (Dec 2026 redesign): graphite, one green accent, no glow ---------- */
+/* ---------- Network ---------- */
+.nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--inner);padding:4px;margin-bottom:1rem}
+.nt-tabs button{font:inherit;font-size:.82rem;font-weight:700;color:var(--muted);background:none;border:1px solid transparent;border-radius:8px;padding:.65rem 0;cursor:pointer}
+.nt-tabs button.on{color:var(--accent);background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.45)}
+.nt-big{font-size:2.3rem;font-weight:800;line-height:1.1;margin-top:.2rem}
+.nt-ud{display:flex;gap:1.1rem;font-size:.84rem;margin-top:.45rem;flex-wrap:wrap}
+.nt-ud .dn{color:var(--accent)}.nt-ud .up{color:var(--accent2)}
+.nt-cov{font-size:.72rem;color:var(--muted);border-top:1px solid var(--line);margin-top:.8rem;padding-top:.6rem}
+.nt-cov.warn{color:var(--warm)}
+.nt-row{display:grid;grid-template-columns:1.2rem 2.3rem minmax(0,1fr) auto;gap:.6rem;align-items:center;width:100%;text-align:left;font:inherit;color:var(--text);background:none;border:0;border-top:1px solid var(--line);padding:.6rem .15rem;cursor:pointer}
+.nt-row:first-of-type{border-top:0}
+.nt-rk{font-size:.74rem;color:var(--dim);text-align:right}
+.nt-ic{width:2.3rem;height:2.3rem;border-radius:var(--inner);background:var(--panel2);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.nt-ic svg{width:1.2rem;height:1.2rem}
+.nt-ic.nt-kid{color:var(--accent2)}.nt-ic.nt-new{color:var(--warm)}
+.nt-nm{display:block;font-size:.9rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-sub{display:block;font-size:.72rem;color:var(--muted);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-bar{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:.35rem}
+.nt-bar i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.nt-row.paused .nt-bar i{background:var(--warm)}
+.nt-gb{font-size:.9rem;font-weight:700;text-align:right;white-space:nowrap}
+.nt-tag{display:inline-block;margin-top:.25rem;font-size:.62rem;font-weight:700;border:1px solid;border-radius:5px;padding:.05rem .35rem;white-space:nowrap}
+.nt-tag.p{color:var(--warm)}.nt-tag.b{color:var(--accent2)}.nt-tag.n{color:var(--warm)}
+.nt-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.45rem;align-items:end;height:9rem;margin-top:1rem}
+.nt-chart div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.3rem;height:100%;font-size:.66rem;color:var(--muted)}
+.nt-chart b{display:block;width:100%;min-height:3px;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--accent) 55%,transparent)}
+.nt-chart div.today b{background:var(--accent)}
+.nt-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.45rem;margin-top:.35rem;text-align:center;font-size:.72rem;font-weight:700;color:var(--muted)}
+.nt-per{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 4rem;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--line);font-size:.84rem}
+.nt-per:first-of-type{border-top:0}.nt-per b{text-align:right;font-weight:700}
+.nt-act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.btn.nt-warm{color:var(--warm);border-color:color-mix(in srgb,var(--warm) 55%,transparent);background:color-mix(in srgb,var(--warm) 10%,transparent)}
+.nt-bed{border:1px solid var(--line);border-radius:var(--inner);padding:.8rem;margin-top:.7rem}
+.nt-bedh{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.nt-bedh b{font-size:.92rem}
+.nt-sw{width:3rem;height:1.75rem;border-radius:1rem;border:1px solid var(--line2);background:var(--panel2);position:relative;cursor:pointer;flex:none;padding:0}
+.nt-sw::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.25rem;height:1.25rem;border-radius:50%;background:var(--muted);transition:left .15s}
+.nt-sw.on{background:rgba(var(--accent-rgb),.25);border-color:var(--accent)}.nt-sw.on::after{left:1.45rem;background:var(--accent)}
+.nt-times{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:.45rem .6rem;align-items:center;margin-top:.65rem;font-size:.78rem}
+.nt-times span{color:var(--muted)}
+.nt-in,.nt-times input,.nt-card select{font:inherit;font-size:.9rem;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:.5rem .55rem;min-width:0;width:100%}
+.nt-btns{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.65rem}
+.nt-sheet{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.nt-sheet[hidden]{display:none}
+.nt-card{width:min(32rem,100%);max-height:90vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius) var(--radius) 0 0;padding:1.1rem 1rem calc(1.3rem + env(safe-area-inset-bottom))}
+@media(min-width:700px){.nt-sheet{align-items:center}.nt-card{border-radius:var(--radius)}}
+.nt-ch{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem}
+.nt-ch b{font-size:1.05rem}
+.nt-lbl{display:block;font-size:.74rem;color:var(--muted);margin:.85rem 0 .35rem}
+.nt-own{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
+.nt-own button,.nt-3 button{font:inherit;font-size:.8rem;font-weight:700;color:var(--text);background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:.6rem 0;cursor:pointer}
+.nt-own button.on{color:var(--accent);border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
+.nt-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.nt-3 button{color:var(--warm);border-color:color-mix(in srgb,var(--warm) 50%,transparent);background:color-mix(in srgb,var(--warm) 8%,transparent)}
+.nt-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.8rem}
+.nt-stat div{font-size:.7rem;color:var(--muted)}.nt-stat b{display:block;font-size:1.05rem;color:var(--text)}
+.nt-kv{display:flex;justify-content:space-between;gap:1rem;font-size:.76rem;padding:.22rem 0}
+.nt-kv span:first-child{color:var(--muted)}.nt-kv span:last-child{text-align:right;word-break:break-all}
+.nt-note{font-size:.72rem;color:var(--muted);line-height:1.45;margin-top:.55rem}
 [data-theme="blueprint"]{
   --bg:#141415; --bg-glow1:transparent; --bg-glow2:transparent;
   --panel:#19191b; --panel2:#1e1e20; --line:#29292c; --line2:#333336;
@@ -1050,6 +1109,15 @@ body.viewing .ho-phone{display:none !important}
       </div>
     </section>
       </div>
+      <div class="view" data-view="net">
+    <form class="panel" id="netPin" hidden autocomplete="off">
+      <div class="ph"><div><div class="pt">📶 Network</div><div class="ps">Dad &amp; Mom only: type the network PIN once on this device</div></div></div>
+      <div style="display:flex;gap:.6rem"><input class="nt-in" id="netPinIn" type="password" inputmode="numeric" placeholder="Network PIN" aria-label="Network PIN"><button class="btn primary" type="submit">Open</button></div>
+      <div class="ps" id="netPinMsg" style="margin-top:.6rem"></div>
+    </form>
+    <div id="netBody"></div>
+    <div class="nt-sheet" id="netSheet" hidden><div class="nt-card" id="netCard" role="dialog" aria-modal="true" aria-label="Device"></div></div>
+      </div>
       <div class="view" data-view="countdown">
     <section class="panel" id="cdPanel">
       <div class="ph"><div><div class="pt">Countdowns</div><div class="ps">Set by Dad &amp; Mom — the nearest shows at the top</div></div></div>
@@ -1070,12 +1138,13 @@ body.viewing .ho-phone{display:none !important}
     </div>
   </main>
 
-  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.3</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button></footer>
+  <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.4</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button><button type="button" class="btn small" data-opt="net"></button></footer>
 </div>
 
 <script src="house-map.js"></script>
 <script>
 const ICONS = {
+  wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
   home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
@@ -1134,7 +1203,7 @@ const theme = new URLSearchParams(location.search).get("theme") || CONFIG.theme;
 document.documentElement.dataset.theme = theme;
 if(theme === "blueprint"){ const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = "#141415"; }   // browser bar matches
 // Blueprint theme: line icons instead of emoji
-const EMO = {"📅":"cal","🏥":"clock","😴":"moon","🐾":"paw","📹":"video","🏠":"home","🛡️":"shield","💡":"bulb","⭐":"flag","🎮":"game","🛒":"cart","🏫":"school","🌤️":"partly","📍":"arrived"};
+const EMO = {"📅":"cal","🏥":"clock","😴":"moon","🐾":"paw","📹":"video","🏠":"home","🛡️":"shield","💡":"bulb","⭐":"flag","🎮":"game","🛒":"cart","🏫":"school","🌤️":"partly","📍":"arrived","📶":"wifi"};
 const ico = e => theme === "blueprint" && EMO[e] ? svg(EMO[e], 1.5) : e;
 if(theme === "blueprint"){
   // strip leftover emoji from titles, buttons and messages (icons carry meaning where needed)
@@ -2457,10 +2526,259 @@ async function loadWeather(){
 async function keepAwake(){ try { if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch(e){} }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible"){ keepAwake(); loadWeather(); pullCalendar(); pullState(); } });
 
+// ===== Network (the Flint 3 router counts each device's internet; pause devices; the boys' bedtime) =====
+// Everything here needs the network PIN (NET_PIN in the Google script), saved on this device once it works.
+var NET = { d:null, tab:"today", pin: store.get("fd-netpin") || "", err:"", sheet:null, busy:false };
+const NET_IC = {
+  game:'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1 5.5A2.5 2.5 0 0 0 6 16.5l2.2-2.5h7.6l2.2 2.5a2.5 2.5 0 0 0 4.2-2.8l-1-5.5A4 4 0 0 0 17.3 5Z',
+  tv:'M3 5h18v12H3zM8 21h8M12 17v4', pc:'M3 4h18v12H3zM2 20h20M9 16v4M15 16v4',
+  phone:'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18h2',
+  tablet:'M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1ZM11 18h2',
+  cam:'M3 7h13v10H3zM16 11l5-3v8l-5-3', plug:'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',
+  speaker:'M6 3h12v18H6zM12 14a2 2 0 1 0 0 .01M12 7h.01',
+  unknown:'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 18h.01'
+};
+const NET_KINDS = [["phone","Phone"],["game","Game console"],["tv","TV / streaming"],["pc","Computer"],["tablet","Tablet"],["cam","Camera"],["plug","Smart plug / sensor"],["speaker","Speaker / display"],["unknown","Other"]];
+const netSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NET_IC[k] || NET_IC.unknown}"/></svg>`;
+const netGB = b => { const g = b / 1e9; return g >= 10 ? Math.round(g) + " GB" : g >= 0.1 ? g.toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB"; };
+const netAddDays = (s, n) => { const t = new Date(s + "T12:00:00"); t.setDate(t.getDate() + n); return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); };
+const netWhen = ms => { const d = new Date(ms), now = new Date(); const t = tstr(ms);
+  return d.toDateString() === now.toDateString() ? t : d.getTime() - now.getTime() < 864e5 * 1.5 && d > now ? "tomorrow " + t : d.toLocaleDateString([], { weekday:"short" }) + " " + t; };
+
+async function netApi(body){ return api({ action:"net", pin: NET.pin, ...body }); }
+async function netLoad(quiet){
+  if(!NET.pin){ renderNet(); return; }
+  try {
+    const d = await netApi({ op:"get" });
+    if(d.error === "bad pin"){ NET.pin = ""; store.set("fd-netpin", ""); NET.err = "That PIN didn't work."; }
+    else if(d.error === "no pin"){ NET.pin = ""; NET.err = "Set it up first: add NET_PIN in the Google script's Script Properties."; }
+    else if(d.ok){ NET.d = d; NET.err = ""; store.set("fd-netpin", NET.pin); }
+    else NET.err = d.error || "Something went wrong.";
+  } catch(e){ if(!quiet) NET.err = "Can't reach the family script."; }
+  renderNet(); if(NET.sheet) renderNetSheet(); navSoon();
+}
+async function netDo(body){
+  if(NET.busy) return; NET.busy = true;
+  try { const r = await netApi(body); if(r && r.ok === false && r.error) alert(r.error); return r; }
+  catch(e){ alert("Couldn't reach the family script."); }
+  finally { NET.busy = false; await netLoad(true); }
+}
+
+// ---- the numbers ----
+function netDevOf(mac){ return NET.d.devices.find(d => d.m.includes(mac)); }
+function netSeen(mac){ return NET.d.seen[mac] || ["", "", 0, 0]; }
+function netNameOf(mac){ const d = netDevOf(mac); return d && d.n ? d.n : netSeen(mac)[1] || "Unknown " + mac.slice(-5); }
+function netStatus(dev){   // {why:"paused"|"bedtime", until} if the device's internet is off now
+  const macs = dev ? dev.m : [];
+  let out = null;
+  macs.forEach(m => { const a = NET.d.active[m]; if(a && (!out || a.until === 0 || (out.until !== 0 && a.until > out.until))) out = a; });
+  return out;
+}
+function netRows(dates){   // devices (or unnamed MACs) with their bytes over those days, biggest first
+  const out = {};
+  dates.forEach(date => { const day = NET.d.days[date]; if(!day) return;
+    Object.entries(day.u).forEach(([m, [rx, tx]]) => {
+      const dev = netDevOf(m), key = dev ? dev.id : m;
+      const r = out[key] || (out[key] = { key, dev, mac: dev ? "" : m, rx: 0, tx: 0 });
+      r.rx += rx; r.tx += tx;
+    });
+  });
+  return Object.values(out).map(r => ({ ...r, bytes: r.rx + r.tx })).sort((a, b) => b.bytes - a.bytes);
+}
+function netDates(){
+  const t = NET.d.today;
+  if(NET.tab === "today") return [t];
+  if(NET.tab === "yesterday") return [netAddDays(t, -1)];
+  return [0,1,2,3,4,5,6].map(i => netAddDays(t, -i));
+}
+
+// ---- drawing ----
+function renderNet(){
+  const body = $("netBody"); if(!body) return;
+  $("netPin").hidden = !!(NET.pin && NET.d);
+  $("netPinMsg").textContent = NET.err;
+  if(!NET.pin){ body.innerHTML = ""; return; }
+  if(!NET.d){ body.innerHTML = `<section class="panel"><div class="empty">${esc(NET.err || "Loading…")}</div></section>`; return; }
+  const d = NET.d, dates = netDates(), rows = netRows(dates);
+  const total = rows.reduce((s, r) => s + r.bytes, 0), rx = rows.reduce((s, r) => s + r.rx, 0), tx = rows.reduce((s, r) => s + r.tx, 0);
+  const max = rows.length ? rows[0].bytes : 1;
+  const router = d.router || {};
+  const lastAt = Math.max(...dates.map(x => (d.days[x] && d.days[x].at) || 0));
+  const tabs = [["today","Today"],["yesterday","Yesterday"],["week","Last 7 days"]].map(([id, nm]) =>
+    `<button type="button" data-ntab="${id}" class="${NET.tab === id ? "on" : ""}">${nm}</button>`).join("");
+
+  // how much of the internet the router counted (hardware acceleration can hide traffic from the counter)
+  let wan = 0; dates.forEach(x => { const w = d.days[x] && d.days[x].w; if(w) wan += w[0] + w[1]; });
+  const cov = wan > 0 ? Math.round(total / wan * 100) : 0;
+  const covLine = !wan ? "" : cov >= 75 ? `Counted ${Math.min(cov, 100)}% of the internet coming into the house`
+    : `Only ${cov}% of the internet was counted per device. Hardware acceleration on the router may be hiding the rest.`;
+  const head = NET.tab === "today" ? "Today so far" : NET.tab === "yesterday" ? new Date(dates[0] + "T12:00:00").toLocaleDateString([], { weekday:"long", month:"short", day:"numeric" }) : "Last 7 days";
+  let html = `<div class="nt-tabs" role="tablist">${tabs}</div>
+    <section class="panel"><div class="ph" style="margin-bottom:0"><div><div class="ps" style="margin-top:0">${esc(head)}${lastAt ? " · updated " + tstr(lastAt) : ""}</div>
+      <div class="nt-big">${total ? netGB(total) : "—"}</div></div>
+      ${NET.tab === "today" && router.online && router.online.length ? `<span class="tag good">${router.online.length} online</span>` : ""}</div>
+      <div class="nt-ud"><span><span class="dn">↓</span> ${netGB(rx)} down</span><span><span class="up">↑</span> ${netGB(tx)} up</span></div>
+      ${covLine ? `<div class="nt-cov${cov < 75 ? " warn" : ""}">${esc(covLine)}</div>` : ""}
+      ${!lastAt ? `<div class="nt-cov">${router.at ? "No numbers for this day." : "The router hasn't sent anything yet. Is the router service installed?"}</div>` : ""}
+    </section>`;
+
+  if(NET.tab === "week"){
+    const days = dates.slice().reverse(), tot = days.map(x => netRows([x]).reduce((s, r) => s + r.bytes, 0)), top = Math.max(1, ...tot);
+    html += `<section class="panel"><div class="pt">Day by day</div><div class="nt-chart">${days.map((x, i) =>
+      `<div class="${x === d.today ? "today" : ""}"><span>${tot[i] ? Math.round(tot[i] / 1e9) : ""}</span><b style="height:${Math.round(tot[i] / top * 100)}%"></b></div>`).join("")}</div>
+      <div class="nt-days">${days.map(x => `<span>${new Date(x + "T12:00:00").toLocaleDateString([], { weekday:"narrow" })}</span>`).join("")}</div></section>`;
+    const per = {}; rows.forEach(r => { const o = r.dev ? r.dev.o : "Unnamed"; per[o] = (per[o] || 0) + r.bytes; });
+    const pm = Math.max(1, ...Object.values(per));
+    html += `<section class="panel"><div class="pt" style="margin-bottom:.4rem">By person</div>${Object.entries(per).sort((a, b) => b[1] - a[1]).map(([o, b]) =>
+      `<div class="nt-per"><span>${esc(o)}</span><span class="nt-bar" style="margin:0;height:8px;border-radius:4px"><i style="width:${Math.max(3, Math.round(b / pm * 100))}%;border-radius:4px"></i></span><b>${netGB(b)}</b></div>`).join("") || `<div class="empty">Nothing yet.</div>`}</section>`;
+  }
+
+  html += `<section class="panel"><div class="ph"><div><div class="pt">Top 10${NET.tab === "week" ? " · 7 days" : ""}</div><div class="ps">Tap one to name it or pause it</div></div></div>
+    ${rows.slice(0, 10).map((r, i) => netRowHtml(r, i + 1, max)).join("") || `<div class="empty">No devices counted yet.</div>`}</section>`;
+
+  // devices the router saw that nobody has named yet
+  const unnamed = Object.keys(d.seen).filter(m => !netDevOf(m) && d.seen[m][3] > Date.now() - 2 * 864e5)
+    .sort((a, b) => d.seen[b][2] - d.seen[a][2]).slice(0, 12);
+  if(unnamed.length) html += `<section class="panel"><div class="ph"><div><div class="pt">New devices to name</div><div class="ps">Seen on the Wi-Fi in the last 2 days · ${unnamed.length}</div></div><span class="tag warm">${unnamed.length}</span></div>
+    ${unnamed.map(m => { const s = d.seen[m]; return `<button type="button" class="nt-row" data-nmac="${m}"><span class="nt-rk"></span><span class="nt-ic nt-new">${netSvg("unknown")}</span>
+      <span style="min-width:0"><span class="nt-nm">${esc(s[1] || "Unknown device")}</span><span class="nt-sub">${esc(s[0] || m)} · first seen ${esc(netWhen(s[2]))}</span></span><span class="nt-gb" style="color:var(--accent)">Name ›</span></button>`; }).join("")}</section>`;
+
+  // the boys
+  const boys = d.bedPeople || [];
+  const boyDevs = d.devices.filter(x => boys.includes(x.o));
+  const anyPaused = boyDevs.some(x => (netStatus(x) || {}).why === "paused");
+  html += `<section class="panel"><div class="ph"><div><div class="pt">The boys</div><div class="ps">${boyDevs.length} device${boyDevs.length === 1 ? "" : "s"} belong to ${boys.join(" and ")}</div></div></div>
+    <div class="nt-act">${anyPaused ? `<button type="button" class="btn primary" data-nact="resumeBoys">Resume boys' devices</button>` : `<button type="button" class="btn nt-warm" data-nact="pauseBoys">Pause boys' devices</button>`}
+      <button type="button" class="btn" data-nact="more">+30 min bedtime</button></div>
+    ${boys.map(p => netBedHtml(p)).join("")}
+    <div class="nt-note">Pausing cuts the internet only. Devices stay on the Wi-Fi, so the alarm still knows who's home. Cell data on the iPhones isn't covered: use Screen Time for that.</div></section>`;
+
+  html += `<section class="panel"><div class="nt-bedh"><div><b>Nightly Telegram</b><div class="ps">Top 10 just after midnight · 7-day summary on Sundays</div></div>
+      <button type="button" class="nt-sw${d.cfg.tg ? " on" : ""}" data-nact="tg" aria-label="Nightly Telegram ${d.cfg.tg ? "on" : "off"}"></button></div>
+    <div class="nt-note">Router: ${router.at ? "last report " + esc(netWhen(router.at)) : "no report yet"}${router.polled ? " · checked in " + esc(netWhen(router.polled)) : ""}</div>
+    <button type="button" class="btn small" data-nact="lock" style="margin-top:.6rem">Forget the PIN on this device</button></section>`;
+  body.innerHTML = html;
+}
+function netRowHtml(r, rank, max){
+  const dev = r.dev, st = netStatus(dev), kid = dev && (NET.d.bedPeople || []).includes(dev.o);
+  const name = dev && dev.n ? dev.n : netNameOf(r.mac || dev.m[0]);
+  const sub = dev ? dev.o + (dev.m.length > 1 ? " · " + dev.m.length + " addresses" : "") : "Not named yet · tap to name";
+  const tag = st ? (st.why === "bedtime" ? `<span class="nt-tag b">Bedtime</span>` : `<span class="nt-tag p">Paused</span>`) : !dev ? `<span class="nt-tag n">New</span>` : "";
+  return `<button type="button" class="nt-row${st && st.why === "paused" ? " paused" : ""}" ${dev ? `data-ndev="${dev.id}"` : `data-nmac="${r.mac}"`}>
+    <span class="nt-rk">${rank}</span><span class="nt-ic${kid ? " nt-kid" : !dev ? " nt-new" : ""}">${netSvg(dev ? dev.k : "unknown")}</span>
+    <span style="min-width:0"><span class="nt-nm">${esc(name)}</span><span class="nt-sub">${esc(sub)}</span><span class="nt-bar"><i style="width:${Math.max(3, Math.round(r.bytes / max * 100))}%"></i></span></span>
+    <span><span class="nt-gb" style="display:block">${netGB(r.bytes)}</span>${tag}</span></button>`;
+}
+function netBedHtml(p){
+  const c = NET.d.cfg.bed[p], now = NET.d.bedNow[p] || {};
+  const line = !c.on ? "Off" : now.on ? `In bed: internet back at ${netWhen(now.until)}` : now.skipped ? "Skipped tonight" : now.next ? `Next: ${netWhen(now.next)}` : "On";
+  return `<div class="nt-bed"><div class="nt-bedh"><div><b>${esc(p)}'s bedtime</b><div class="ps">${esc(line)}</div></div>
+      <button type="button" class="nt-sw${c.on ? " on" : ""}" data-nbed="${esc(p)}" aria-label="${esc(p)}'s bedtime ${c.on ? "on" : "off"}"></button></div>
+    ${c.on ? `<div class="nt-times"><span>School nights<br><small>Sun – Thu</small></span>
+        <input type="time" value="${c.s[0]}" data-ntime="${esc(p)}" data-w="s0" aria-label="${esc(p)} school night bedtime">
+        <input type="time" value="${c.s[1]}" data-ntime="${esc(p)}" data-w="s1" aria-label="${esc(p)} school morning">
+        <span>Weekends<br><small>Fri – Sat</small></span>
+        <input type="time" value="${c.w[0]}" data-ntime="${esc(p)}" data-w="w0" aria-label="${esc(p)} weekend bedtime">
+        <input type="time" value="${c.w[1]}" data-ntime="${esc(p)}" data-w="w1" aria-label="${esc(p)} weekend morning"></div>
+      <div class="nt-btns"><button type="button" class="btn small" data-nmore="${esc(p)}">+30 min tonight</button>
+        <button type="button" class="btn small" data-nskip="${esc(p)}">${now.skipped ? "Undo skip" : "Skip tonight"}</button></div>` : ""}</div>`;
+}
+
+// ---- the device sheet ----
+function openNetSheet(sel){ NET.sheet = sel; NET.sheetOwner = null; renderNetSheet(); $("netSheet").hidden = false; setTimeout(() => { const i = $("nsName"); if(i) i.focus({ preventScroll:true }); }, 60); }
+function closeNetSheet(){ NET.sheet = null; $("netSheet").hidden = true; }
+function renderNetSheet(){
+  const s = NET.sheet; if(!s || !NET.d) return;
+  const dev = s.id ? NET.d.devices.find(x => x.id === s.id) : netDevOf(s.mac);
+  if(dev){ s.id = dev.id; }
+  const macs = dev ? dev.m : [s.mac];
+  const owner = NET.sheetOwner || (dev ? dev.o : "House");
+  const st = netStatus(dev);
+  const t = NET.d.today, sum = ds => netRows(ds).filter(r => dev ? r.dev === dev || (r.dev && r.dev.id === dev.id) : r.mac === s.mac).reduce((a, r) => a + r.bytes, 0);
+  const today = sum([t]), week = sum([0,1,2,3,4,5,6].map(i => netAddDays(t, -i)));
+  const rank = netRows([t]).findIndex(r => dev ? r.dev && r.dev.id === dev.id : r.mac === s.mac);
+  const name = dev && dev.n ? dev.n : netNameOf(macs[0]);
+  const stLine = !st ? `<span class="tag good">On</span>` : st.why === "bedtime" ? `<span class="tag cool">Bedtime until ${esc(netWhen(st.until))}</span>`
+    : `<span class="tag warm">Paused${st.until ? " until " + esc(netWhen(st.until)) : ""}</span>`;
+  const others = Object.keys(NET.d.seen).filter(m => !macs.includes(m) && !netDevOf(m)).sort((a, b) => NET.d.seen[b][3] - NET.d.seen[a][3]).slice(0, 25);
+  $("netCard").innerHTML = `<div class="nt-ch"><b>${esc(name)}</b><button type="button" class="btn small" data-ns="close">Close</button></div>
+    <label class="nt-lbl" for="nsName" style="margin-top:0">Nickname</label><input class="nt-in" id="nsName" maxlength="30" value="${esc(dev && dev.n ? dev.n : "")}" placeholder="${esc(netSeen(macs[0])[1] || "Xbox, Julien's iPad…")}">
+    <span class="nt-lbl">Belongs to</span><div class="nt-own">${(NET.d.owners || []).map(o => `<button type="button" data-nsown="${esc(o)}" class="${o === owner ? "on" : ""}">${esc(o)}</button>`).join("")}</div>
+    <label class="nt-lbl" for="nsKind">Type</label><select id="nsKind">${NET_KINDS.map(([k, n]) => `<option value="${k}"${(dev ? dev.k : "unknown") === k ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <div class="nt-btns"><button type="button" class="btn primary" data-ns="save" style="flex:1">Save</button></div>
+    <div class="nt-stat"><div>Today<b>${today ? netGB(today) : "—"}</b></div><div>7 days<b>${week ? netGB(week) : "—"}</b></div><div>Rank today<b>${rank >= 0 ? "#" + (rank + 1) : "—"}</b></div></div>
+    <div class="nt-ch" style="margin-top:1.1rem;margin-bottom:0"><b>Internet</b>${stLine}</div>
+    <span class="nt-lbl">Pause now</span>
+    <div class="nt-3"><button type="button" data-npause="30">30 min</button><button type="button" data-npause="60">1 hour</button><button type="button" data-npause="0">Until I say</button></div>
+    ${st && st.why === "paused" ? `<div class="nt-btns"><button type="button" class="btn primary" data-ns="resume" style="flex:1">Resume internet</button></div>` : ""}
+    ${st && st.why === "bedtime" ? `<div class="nt-btns"><button type="button" class="btn" data-ns="morebed" style="flex:1">+30 min for ${esc(dev.o)}</button></div>` : ""}
+    ${dev && (NET.d.bedPeople || []).includes(dev.o) ? `<div class="nt-note">Bedtime follows ${esc(dev.o)}'s times (set them under The boys).</div>` : ""}
+    <span class="nt-lbl">Details</span>
+    ${macs.map(m => { const x = netSeen(m); return `<div class="nt-kv"><span>${esc(x[0] || "address unknown")}${x[1] ? " · " + esc(x[1]) : ""}</span><span>${esc(m)}${x[3] ? " · seen " + esc(netWhen(x[3])) : ""}</span></div>`; }).join("")}
+    ${others.length ? `<label class="nt-lbl" for="nsMerge">Same device under another address?</label><select id="nsMerge"><option value="">Pick one to add…</option>${others.map(m => `<option value="${m}">${esc(NET.d.seen[m][1] || "Unknown")} · ${esc(NET.d.seen[m][0] || "")} · ${m}</option>`).join("")}</select>
+      <div class="nt-note">iPhones use a different address on Fatboy and Fatboy-5G. Add the second one here so they count as one.</div>` : ""}
+    ${dev ? `<div class="nt-btns"><button type="button" class="btn small" data-ns="forget">Forget this name</button></div>` : ""}`;
+}
+async function netSaveSheet(extra){
+  const s = NET.sheet; if(!s) return null;
+  const body = { op:"name", name: ($("nsName").value || "").trim(), owner: NET.sheetOwner || undefined, kind: $("nsKind").value, ...extra };
+  if(s.id) body.id = s.id; else body.mac = s.mac;
+  const r = await netDo(body);
+  if(r && r.id) s.id = r.id;
+  return r;
+}
+
+// ---- taps ----
+$("netPin").addEventListener("submit", e => { e.preventDefault(); const v = $("netPinIn").value.trim(); if(!v) return;
+  NET.pin = v; NET.err = ""; $("netPinIn").value = ""; $("netPinMsg").textContent = "Checking…"; netLoad(); });
+$("netBody").addEventListener("click", async e => {
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.ntab){ NET.tab = t.dataset.ntab; renderNet(); return; }
+  if(t.dataset.ndev){ openNetSheet({ id: t.dataset.ndev }); return; }
+  if(t.dataset.nmac){ openNetSheet({ mac: t.dataset.nmac }); return; }
+  if(t.dataset.nbed){ const p = t.dataset.nbed; await netDo({ op:"bed", person:p, on: !NET.d.cfg.bed[p].on }); return; }
+  if(t.dataset.nmore){ await netDo({ op:"more", person: t.dataset.nmore, minutes: 30 }); return; }
+  if(t.dataset.nskip){ const p = t.dataset.nskip; await netDo({ op:"skip", person:p, on: !(NET.d.bedNow[p] || {}).skipped }); return; }
+  const a = t.dataset.nact;
+  if(a === "pauseBoys"){ if(confirm("Pause the internet on all of the boys' devices until you resume it?")) await netDo({ op:"pause", owners: NET.d.bedPeople, minutes: 0 }); }
+  if(a === "resumeBoys") await netDo({ op:"resume", owners: NET.d.bedPeople });
+  if(a === "more") await netDo({ op:"more", minutes: 30 });
+  if(a === "tg") await netDo({ op:"tg", on: !NET.d.cfg.tg });
+  if(a === "lock"){ NET.pin = ""; NET.d = null; store.set("fd-netpin", ""); renderNet(); }
+});
+$("netBody").addEventListener("change", e => {
+  const i = e.target.closest("[data-ntime]"); if(!i || !i.value) return;
+  const p = i.dataset.ntime, c = NET.d.cfg.bed[p], s = c.s.slice(), w = c.w.slice();
+  ({ s0:() => s[0] = i.value, s1:() => s[1] = i.value, w0:() => w[0] = i.value, w1:() => w[1] = i.value })[i.dataset.w]();
+  netDo({ op:"bed", person:p, s, w });
+});
+$("netSheet").addEventListener("click", async e => {
+  if(e.target === $("netSheet")){ closeNetSheet(); return; }
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.nsown){ NET.sheetOwner = t.dataset.nsown; document.querySelectorAll("[data-nsown]").forEach(b => b.classList.toggle("on", b === t)); return; }
+  const a = t.dataset.ns;
+  if(a === "close") closeNetSheet();
+  if(a === "save"){ const r = await netSaveSheet(); if(r && r.ok) closeNetSheet(); }
+  if(a === "forget" && confirm("Forget this device's name? It goes back to the unnamed list.")){ await netDo({ op:"forget", id: NET.sheet.id }); closeNetSheet(); }
+  if(a === "resume") await netDo({ op:"resume", ids:[NET.sheet.id] });
+  if(a === "morebed"){ const dev = NET.d.devices.find(x => x.id === NET.sheet.id); if(dev) await netDo({ op:"more", person: dev.o, minutes: 30 }); }
+  if(t.dataset.npause !== undefined){
+    if(!NET.sheet.id){ const r = await netSaveSheet(); if(!r || !r.id) return; }   // a new device gets saved first
+    await netDo({ op:"pause", ids:[NET.sheet.id], minutes: Number(t.dataset.npause) });
+  }
+});
+$("netSheet").addEventListener("change", async e => {
+  if(e.target.id === "nsMerge" && e.target.value){ await netSaveSheet({ addMac: e.target.value }); }
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && NET.sheet) closeNetSheet(); });
+setInterval(() => { if(current === "net" && NET.pin && !NET.sheet && !document.hidden) netLoad(true); }, 60000);
+if(NET.pin) netLoad(true);
+renderNet();
+
 /* ---------- Sections: menu (TV/tablet), tiles (phone), auto loop (TV) ---------- */
 // School tracker and Shopping list are hidden by default (the school iPhone automations and alerts keep running);
 // footer buttons bring them back (saved per device). Weather isn't in the menu: tap the weather box at the top.
-const OPTIONAL = { school:["🏫","school tracker"], shop:["🛒","shopping list"] };
+const OPTIONAL = { school:["🏫","school tracker"], shop:["🛒","shopping list"], net:["📶","network"] };
 const showOpt = id => (id === "school" && SOLO >= 0) || store.get("fd-show-" + id) === true;
 const showSchool = () => showOpt("school");
 const NOT_IN_MENU = ["weather"];
@@ -2478,6 +2796,7 @@ const ALL_SECTIONS = [
   ["house","🏠","House map","House"],
   ["alarm","🛡️","Home alarm","Alarm"],
   ["lights","💡","Lights","Lights"],
+  ["net","📶","Network","Network"],
   ["countdown","⭐","Countdowns","Countdown"]
 ];
 let SECTIONS = buildSections();
@@ -2539,6 +2858,11 @@ function summary(id){
     return { line: siren ? "🚨 ALARM" : alName(d.mode) + (open.length ? " · open: " + open.join(", ") : ""), big: siren ? "ALARM" : d.mode === "off" ? "Off" : "Armed",
              sub: open.length ? "Open: " + open.join(", ") : "All doors closed", cls: siren ? "warn" : d.mode !== "off" ? "hot" : "" }; }
   if(id === "home"){ return { line:"Alarm, house map and today", big:"", sub:"", cls:"" }; }
+  if(id === "net"){ const d = window.NET && NET.d; if(!d) return { line: NET && NET.pin ? "Checking…" : "Tap to open (PIN)", big:"—", sub:"Network", cls:"" };
+    const r = netRows([d.today]), tot = r.reduce((a, x) => a + x.bytes, 0), top = r[0], off = d.devices.filter(x => netStatus(x)).length;
+    const tn = top ? (top.dev && top.dev.n ? top.dev.n : netNameOf(top.mac || top.dev.m[0])) : "";
+    return { line: (tot ? netGB(tot) + " today" : "Nothing yet today") + (tn ? " · top: " + tn : "") + (off ? " · " + off + " off" : ""), big: tot ? netGB(tot) : "—",
+             sub: off ? off + " paused or in bed" : tn ? "Top: " + tn : "today", cls: off ? "hot" : "" }; }
   if(id === "countdown"){ const n = txt("#kCd"), t = txt("#kCdTag"); return { line: t ? `${n} to ${t}` : "Nothing set", big: n, sub: t ? "to " + t : "Add one", cls:"" }; }
   return { line:"", big:"", sub:"", cls:"" };
 }
@@ -2600,6 +2924,7 @@ function showSection(id, opts = {}){
   if(id === "door"){ renderDoor(); pullVisitors(); pullCam(); pullStatus(); }
   else if(window.HOUSE && HOUSE.liveOn) stopLive();
   if(id === "lights"){ shellyStatus(); wledStatus(); }
+  if(id === "net") netLoad(true);
   if(id === "alarm" || id === "house" || id === "home") pullAlarm();
   if(id === "home"){ renderHome.key = ""; renderHome(); }
   if(!opts.keepScroll) $("stage").scrollTop = 0;
@@ -3073,6 +3398,7 @@ setInterval(() => { if((current === "alarm" || current === "house") && document.
 setInterval(() => { if(document.visibilityState === "visible") pullAlarm(); }, 60000);
 pullAlarm(); h3Feed();
 if(location.hash === "#alarm") setTimeout(() => showSection("alarm", { open:true }), 300);
+if(location.hash === "#net") setTimeout(() => { store.set("fd-show-net", true); SECTIONS = buildSections(); renderOptToggles(); $("nav").dataset.html = ""; renderNav(); renderDock(); showSection("net", { open:true }); }, 300);
 </script>
 </body>
 </html>
