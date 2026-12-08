@@ -2,18 +2,20 @@
 <!-- Widget weather scene: night, fog (Dec 2026 redesign: sky panel + weather). Plays behind the flip clock inside a ProgressBar, the widget-safe way to animate. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
-        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
-          <group><clip-path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z" />
-            <path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z">
-              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="280"><item android:offset="0" android:color="#FF111418" /><item android:offset="1" android:color="#FF232A31" /></gradient></aapt:attr>
+        <vector android:width="320dp" android:height="380dp" android:viewportWidth="320" android:viewportHeight="380">
+          <group><clip-path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z" />
+            <path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z">
+              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="380"><item android:offset="0" android:color="#FF111418" /><item android:offset="1" android:color="#FF232A31" /></gradient></aapt:attr>
             </path>
-            <group android:name="f0"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,70 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
-            <group android:name="f1"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,140 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
-            <group android:name="f2"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,205 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
+            <group android:name="f0"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,80 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
+            <group android:name="f1"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,170 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
+            <group android:name="f2"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,260 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
+            <group android:name="f3"><path android:fillColor="#E2E7EC" android:fillAlpha="0.08" android:pathData="M-80,330 h480 a14,14 0 0,1 0,28 h-480 a14,14 0 0,1 0,-28 z" /></group>
           </group>
         </vector>
     </aapt:attr>
     <target android:name="f0"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="-50" android:valueTo="50" android:duration="16000" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
     <target android:name="f1"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="-50" android:valueTo="50" android:duration="21000" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
     <target android:name="f2"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="-50" android:valueTo="50" android:duration="18000" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
+    <target android:name="f3"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="translateX" android:valueFrom="-50" android:valueTo="50" android:duration="23000" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
 </animated-vector>

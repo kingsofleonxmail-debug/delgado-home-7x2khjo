@@ -2,16 +2,16 @@
 <!-- Widget weather scene: day, clear (Dec 2026 redesign: sky panel + weather). Plays behind the flip clock inside a ProgressBar, the widget-safe way to animate. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
-        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
-          <group><clip-path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z" />
-            <path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z">
-              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="280"><item android:offset="0" android:color="#FF0E3457" /><item android:offset="1" android:color="#FF2B6390" /></gradient></aapt:attr>
+        <vector android:width="320dp" android:height="380dp" android:viewportWidth="320" android:viewportHeight="380">
+          <group><clip-path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z" />
+            <path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z">
+              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="380"><item android:offset="0" android:color="#FF0E3457" /><item android:offset="1" android:color="#FF2B6390" /></gradient></aapt:attr>
             </path>
-            <group android:name="halo" android:pivotX="262" android:pivotY="50">
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,50.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,50.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
+            <group android:name="halo" android:pivotX="262" android:pivotY="58">
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,58.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,58.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
             </group>
-            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,50.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
+            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,58.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
           </group>
         </vector>
     </aapt:attr>
