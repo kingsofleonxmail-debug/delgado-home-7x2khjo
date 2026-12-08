@@ -7,13 +7,14 @@
             <path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z">
               <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="380"><item android:offset="0" android:color="#FF0E3457" /><item android:offset="1" android:color="#FF2B6390" /></gradient></aapt:attr>
             </path>
-            <group android:name="halo" android:pivotX="262" android:pivotY="58">
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,58.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,58.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
-            </group>
-            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,58.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
+            <path android:name="bloom" android:fillAlpha="1.00" android:pathData="M152.0,58.0 a110.0,110.0 0 1,0 220.0,0 a110.0,110.0 0 1,0 -220.0,0 ">
+              <aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="262.0" android:centerY="58.0" android:gradientRadius="110.0"><item android:offset="0.00" android:color="#66FFD98A" /><item android:offset="0.22" android:color="#33FFD98A" /><item android:offset="0.55" android:color="#0FFFD98A" /><item android:offset="1.00" android:color="#00FFD98A" /></gradient></aapt:attr>
+            </path>
+            <path android:fillAlpha="1.00" android:pathData="M240.0,58.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 ">
+              <aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="257.0" android:centerY="53.0" android:gradientRadius="30.0"><item android:offset="0.00" android:color="#FFFFF8DE" /><item android:offset="0.55" android:color="#FFFFE28C" /><item android:offset="1.00" android:color="#FFFFC15A" /></gradient></aapt:attr>
+            </path>
           </group>
         </vector>
     </aapt:attr>
-    <target android:name="halo"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="scaleX" android:valueFrom="1" android:valueTo="1.12" android:duration="4200" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /><objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="1.12" android:duration="4200" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
+    <target android:name="bloom"><aapt:attr name="android:animation"><set><objectAnimator android:propertyName="fillAlpha" android:valueFrom="1.0" android:valueTo="0.62" android:duration="5200" android:startOffset="0" android:repeatCount="infinite" android:repeatMode="reverse" android:interpolator="@android:interpolator/accelerate_decelerate" android:valueType="floatType" /></set></aapt:attr></target>
 </animated-vector>
