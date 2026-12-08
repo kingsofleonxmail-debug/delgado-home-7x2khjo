@@ -20,46 +20,87 @@
             android:letterSpacing="0.08" android:textColor="#8A8A8A" android:textSize="13sp" android:fontFamily="sans-serif-medium" />
     </LinearLayout>
 
-    <!-- Scene: the weather animation sits behind the clock and the weather line (one is shown, the rest stay gone) -->
+    <!-- Scene: a sky panel with the weather animation sits behind the clock and the weather line (one is shown, the rest stay gone).
+         Daytime and night versions of each weather (Dec 2026 redesign). -->
     <!-- Tapping the clock opens Tiempo (the clock app); the rest of the widget opens Delgado Family -->
     <FrameLayout android:id="@+id/s_clock" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="10dp">
-        <ProgressBar android:id="@+id/wx_sun" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_sun"
+        <ProgressBar android:id="@+id/wx_d_clear" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_clear"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_night" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_night"
+        <ProgressBar android:id="@+id/wx_d_partly" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_partly"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_partly" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_partly"
+        <ProgressBar android:id="@+id/wx_d_clouds" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_clouds"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_clouds" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_clouds"
+        <ProgressBar android:id="@+id/wx_d_fog" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_fog"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_rain" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_rain"
+        <ProgressBar android:id="@+id/wx_d_rain" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_rain"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_snow" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_snow"
+        <ProgressBar android:id="@+id/wx_d_storm" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_storm"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_storm" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_storm"
+        <ProgressBar android:id="@+id/wx_d_snow" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_snow"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
-        <ProgressBar android:id="@+id/wx_fog" android:layout_width="match_parent" android:layout_height="match_parent"
-            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_fog"
+        <ProgressBar android:id="@+id/wx_d_windy" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_d_windy"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_clear" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_clear"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_partly" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_partly"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_clouds" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_clouds"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_fog" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_fog"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_rain" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_rain"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_storm" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_storm"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_snow" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_snow"
+            android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
+            android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
+            android:visibility="gone" android:importantForAccessibility="no" />
+        <ProgressBar android:id="@+id/wx_n_windy" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_n_windy"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"
             android:minWidth="0dp" android:minHeight="0dp" android:maxWidth="4000dp" android:maxHeight="4000dp"
             android:visibility="gone" android:importantForAccessibility="no" />
