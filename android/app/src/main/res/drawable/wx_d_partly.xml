@@ -2,16 +2,16 @@
 <!-- Widget weather scene: day, partly cloudy (Dec 2026 redesign: sky panel + weather). Plays behind the flip clock inside a ProgressBar, the widget-safe way to animate. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
-        <vector android:width="320dp" android:height="280dp" android:viewportWidth="320" android:viewportHeight="280">
-          <group><clip-path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z" />
-            <path android:pathData="M18,0 h284 a18,18 0 0,1 18,18 v244 a18,18 0 0,1 -18,18 h-284 a18,18 0 0,1 -18,-18 v-244 a18,18 0 0,1 18,-18 z">
-              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="280"><item android:offset="0" android:color="#FF11365A" /><item android:offset="1" android:color="#FF2E5F86" /></gradient></aapt:attr>
+        <vector android:width="320dp" android:height="380dp" android:viewportWidth="320" android:viewportHeight="380">
+          <group><clip-path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z" />
+            <path android:pathData="M23,0 h274 a23,23 0 0,1 23,23 v334 a23,23 0 0,1 -23,23 h-274 a23,23 0 0,1 -23,-23 v-334 a23,23 0 0,1 23,-23 z">
+              <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="380"><item android:offset="0" android:color="#FF11365A" /><item android:offset="1" android:color="#FF2E5F86" /></gradient></aapt:attr>
             </path>
-            <group android:name="halo" android:pivotX="262" android:pivotY="50">
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,50.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
-                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,50.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
+            <group android:name="halo" android:pivotX="262" android:pivotY="58">
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.060" android:pathData="M200.0,58.0 a62.0,62.0 0 1,0 124.0,0 a62.0,62.0 0 1,0 -124.0,0 " />
+                <path android:fillColor="#FFD98A" android:fillAlpha="0.090" android:pathData="M220.0,58.0 a42.0,42.0 0 1,0 84.0,0 a42.0,42.0 0 1,0 -84.0,0 " />
             </group>
-            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,50.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
+            <path android:fillColor="#FFE9A8" android:fillAlpha="0.850" android:pathData="M240.0,58.0 a22.0,22.0 0 1,0 44.0,0 a22.0,22.0 0 1,0 -44.0,0 " />
             <group android:name="c1">
                 <path android:fillColor="#FFFFFF" android:fillAlpha="0.16" android:pathData="M12.3,91.8 h106.5 a22.8,22.8 0 0,0 0,-45.7 h-106.5 a22.8,22.8 0 0,0 0,45.7 z M7.8,62.1 a30.4,30.4 0 1,0 60.9,0 a30.4,30.4 0 1,0 -60.9,0 M38.2,52.9 a39.6,39.6 0 1,0 79.1,0 a39.6,39.6 0 1,0 -79.1,0 M472.3,91.8 h106.5 a22.8,22.8 0 0,0 0,-45.7 h-106.5 a22.8,22.8 0 0,0 0,45.7 z M467.8,62.1 a30.4,30.4 0 1,0 60.9,0 a30.4,30.4 0 1,0 -60.9,0 M498.2,52.9 a39.6,39.6 0 1,0 79.1,0 a39.6,39.6 0 1,0 -79.1,0 M177.6,92.0 h93.8 a20.1,20.1 0 0,0 0,-40.2 h-93.8 a20.1,20.1 0 0,0 0,40.2 z M173.6,65.9 a26.8,26.8 0 1,0 53.6,0 a26.8,26.8 0 1,0 -53.6,0 M200.3,57.8 a34.8,34.8 0 1,0 69.6,0 a34.8,34.8 0 1,0 -69.6,0 M637.6,92.0 h93.8 a20.1,20.1 0 0,0 0,-40.2 h-93.8 a20.1,20.1 0 0,0 0,40.2 z M633.6,65.9 a26.8,26.8 0 1,0 53.6,0 a26.8,26.8 0 1,0 -53.6,0 M660.3,57.8 a34.8,34.8 0 1,0 69.6,0 a34.8,34.8 0 1,0 -69.6,0 M309.0,110.3 h101.9 a21.8,21.8 0 0,0 0,-43.7 h-101.9 a21.8,21.8 0 0,0 0,43.7 z M304.7,81.9 a29.1,29.1 0 1,0 58.2,0 a29.1,29.1 0 1,0 -58.2,0 M333.8,73.2 a37.8,37.8 0 1,0 75.7,0 a37.8,37.8 0 1,0 -75.7,0 M769.0,110.3 h101.9 a21.8,21.8 0 0,0 0,-43.7 h-101.9 a21.8,21.8 0 0,0 0,43.7 z M764.7,81.9 a29.1,29.1 0 1,0 58.2,0 a29.1,29.1 0 1,0 -58.2,0 M793.8,73.2 a37.8,37.8 0 1,0 75.7,0 a37.8,37.8 0 1,0 -75.7,0 " />
             </group>

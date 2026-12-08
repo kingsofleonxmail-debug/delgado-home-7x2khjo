@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind the status rows on the widget: dark and slightly see-through over the weather sky -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#C70C0C0D" />
+    <corners android:radius="18dp" />
+</shape>

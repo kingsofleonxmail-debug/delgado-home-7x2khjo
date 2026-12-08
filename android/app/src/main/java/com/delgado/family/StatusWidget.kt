@@ -227,7 +227,7 @@ class StatusWidget : AppWidgetProvider() {
             v.setTextColor(R.id.s_head, if (dot == GREEN) 0xFF6EE7B7.toInt() else 0xFFEDEDED.toInt())
             v.setTextViewText(R.id.s_sub, sub)
             v.setTextViewText(R.id.s_age, if (tv == null) "" else ago(now - tvAt))
-            v.setInt(R.id.s_root, "setBackgroundResource", if (bad.isNotEmpty()) R.drawable.status_bg_alert else R.drawable.status_bg)
+            v.setInt(R.id.s_edge, "setBackgroundResource", if (bad.isNotEmpty()) R.drawable.status_edge_alert else R.drawable.status_edge)
             AppWidgetManager.getInstance(ctx).updateAppWidget(ids(ctx), v)
         }
     }
