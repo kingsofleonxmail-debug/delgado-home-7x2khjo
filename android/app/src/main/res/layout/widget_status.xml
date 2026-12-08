@@ -21,7 +21,8 @@
     </LinearLayout>
 
     <!-- Scene: the weather animation sits behind the clock and the weather line (one is shown, the rest stay gone) -->
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="10dp">
+    <!-- Tapping the clock opens Tiempo (the clock app); the rest of the widget opens Delgado Family -->
+    <FrameLayout android:id="@+id/s_clock" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="10dp">
         <ProgressBar android:id="@+id/wx_sun" android:layout_width="match_parent" android:layout_height="match_parent"
             android:indeterminate="true" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/wx_sun"
             android:indeterminateTint="#FFFFFFFF" android:indeterminateTintMode="multiply"

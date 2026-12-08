@@ -131,10 +131,15 @@ class StatusWidget : AppWidgetProvider() {
             return when { m < 1 -> "just now"; m < 60 -> "$m min ago"; m < 1440 -> "${m / 60} h ago"; else -> "${m / 1440} d ago" }
         }
 
+        private const val TIEMPO = "com.delgado.tiempo"
+
         fun draw(ctx: Context, d: JSONObject?) {
             val v = RemoteViews(ctx.packageName, R.layout.widget_status)
             val immutable = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             v.setOnClickPendingIntent(R.id.s_root, PendingIntent.getActivity(ctx, 11, Intent(ctx, MainActivity::class.java), immutable))
+            // The clock opens Tiempo when it's installed (otherwise this app, like the rest of the widget)
+            val tiempo = ctx.packageManager.getLaunchIntentForPackage(TIEMPO)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            v.setOnClickPendingIntent(R.id.s_clock, PendingIntent.getActivity(ctx, 12, tiempo ?: Intent(ctx, MainActivity::class.java), immutable))
             drawWeather(ctx, v)
 
             if (d == null) {
