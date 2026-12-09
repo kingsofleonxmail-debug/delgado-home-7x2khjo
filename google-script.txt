@@ -75,6 +75,7 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  if (e && e.parameter && e.parameter.sb && e.parameter.sb === sbHookToken()) return lockWebhook(e);   // SwitchBot lock events
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json({ error: "bad json" }); }
   if (FAMILY_CODE === "CHANGE-ME" || typeof body.key !== "string" || body.key !== FAMILY_CODE) {
@@ -93,7 +94,8 @@ function doPost(e) {
   if (body.action === "wled") return handleWled(body);           // TV lights (WLED strip), relayed by the TV
   if (body.action === "house") return handleHouse(body);         // cameras + Pablo relay (uses "op" too)
   if (body.action === "alarm") return handleAlarm(body);         // home alarm (uses "op" too)
-  if (body.action === "net") return handleNet(body);             // Network: usage, pausing, bedtime (uses "op" too)
+  if (body.action === "net") return handleNet(body);
+  if (body.action === "lock") return handleLock(body);           // front door lock (SwitchBot)             // Network: usage, pausing, bedtime (uses "op" too)
   if (body.op && String(body.op).indexOf("shop") === 0) return handleShopOp(body);
   if (body.op && String(body.op).indexOf("shift") === 0) return handleShiftOp(body);
   if (body.op && String(body.op).indexOf("cd") === 0) return handleCountdownOp(body);
@@ -1976,7 +1978,7 @@ function handleAlarm(b) {
           ["Julien", "Vinny"].every(function (k) { return alarmAway(a, k); })) {
         const d = alarmDoors(), front = d && (d.list || []).filter(function (x) { return /front/i.test(x.name); })[0];
         alarmSend("🚶 Both boys are out · " + fmtTime(Date.now()) + "\n" + (!front || Date.now() - d.at > 15 * 60000
-          ? "Front door: no reading from the sensor" : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅"), null, null, false);
+          ? "Front door: no reading from the sensor" : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅") + lockLine(), null, null, false);
       }
       // The last boy just left while both parents are already out: arm
       if (!home && ["Julien", "Vinny"].indexOf(who) >= 0 && a.mode === "off" &&
@@ -2528,4 +2530,123 @@ function testNetNightly() {
   const text = netNightlyText(netDay(d) ? d : netDate(Date.now()), day);
   Logger.log(text);
   if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) telegram("sendMessage", { chat_id: TELEGRAM_CHAT_ID.split(",")[0].trim(), text: text, parse_mode: "HTML" });
+}
+
+// ---------- Front door lock (SwitchBot Lock Ultra + Keypad Touch + Hub Mini) ----------
+// Keys live in Script Properties: SB_TOKEN and SB_SECRET (SwitchBot app → Profile → Preferences → About →
+// tap App Version → Developer Options). Logging out of the SwitchBot app changes them.
+// Setup: run setupFrontLock once from the editor. It finds the lock, remembers it, and asks SwitchBot to tell
+// this script every time the lock changes (a webhook to this web app with a secret ?sb= in the address).
+// Step 1 (now): every lock event is saved and, while LOCK_TEST is on, sent to Telegram quietly as-is, so we can
+// see what the Lock Ultra really reports (keypad vs fingerprint vs knob vs app) before the alarm acts on it.
+const LOCK_TEST = true;
+const SB_API = "https://api.switch-bot.com/v1.1";
+
+function sbKeys() {
+  return { token: (SETTINGS.getProperty("SB_TOKEN") || "").trim(), secret: (SETTINGS.getProperty("SB_SECRET") || "").trim() };
+}
+/** A signed request to SwitchBot's cloud. */
+function sbApi(method, path, payload) {
+  const k = sbKeys();
+  if (!k.token || !k.secret) throw new Error("SB_TOKEN / SB_SECRET aren't in Script Properties");
+  const t = String(Date.now()), nonce = Utilities.getUuid();
+  const sign = Utilities.base64Encode(Utilities.computeHmacSha256Signature(k.token + t + nonce, k.secret));
+  const opt = { method: method, muteHttpExceptions: true, contentType: "application/json; charset=utf8",
+                headers: { Authorization: k.token, sign: sign, t: t, nonce: nonce } };
+  if (payload) opt.payload = JSON.stringify(payload);
+  const r = UrlFetchApp.fetch(SB_API + path, opt);
+  let out; try { out = JSON.parse(r.getContentText()); } catch (err) { out = { statusCode: r.getResponseCode(), message: r.getContentText().slice(0, 200) }; }
+  return out;
+}
+function sbHookToken() {
+  let t = SETTINGS.getProperty("sb_hook");
+  if (!t) { t = Utilities.getUuid().replace(/-/g, ""); SETTINGS.setProperty("sb_hook", t); }
+  return t;
+}
+function lockState() { return JSON.parse(SETTINGS.getProperty("lock_state") || "{}"); }
+
+/** Run once from the editor (and again if the web app address or the keys change). */
+function setupFrontLock() {
+  const list = sbApi("get", "/devices");
+  if (list.statusCode !== 100) { Logger.log("SwitchBot said: " + JSON.stringify(list)); return; }
+  const devs = (list.body && list.body.deviceList) || [];
+  Logger.log("Devices: " + devs.map(function (d) { return d.deviceName + " [" + d.deviceType + "] " + d.deviceId; }).join(" | "));
+  const lock = devs.filter(function (d) { return /lock/i.test(d.deviceType) && !/keypad/i.test(d.deviceType); })[0];
+  if (!lock) { Logger.log("No lock found on this SwitchBot account."); return; }
+  SETTINGS.setProperty("SB_LOCK_ID", lock.deviceId);
+  const url = webAppUrl() + "?sb=" + sbHookToken();
+  const q = sbApi("post", "/webhook/queryWebhook", { action: "queryUrl" });
+  const have = (q.body && q.body.urls) || [];
+  const r = have.length
+    ? sbApi("post", "/webhook/updateWebhook", { action: "updateWebhook", config: { url: url, enable: true } })
+    : sbApi("post", "/webhook/setupWebhook", { action: "setupWebhook", url: url, deviceList: "ALL" });
+  if (have.length && have[0] !== url) {   // SwitchBot keeps one address: swap the old one out
+    sbApi("post", "/webhook/deleteWebhook", { action: "deleteWebhook", url: have[0] });
+    sbApi("post", "/webhook/setupWebhook", { action: "setupWebhook", url: url, deviceList: "ALL" });
+  }
+  const st = sbApi("get", "/devices/" + lock.deviceId + "/status");
+  const msg = "🔐 Front lock connected: " + lock.deviceName + " (" + lock.deviceType + ")\nNow: " +
+    JSON.stringify(st.body || st) + "\nWebhook: " + JSON.stringify(r);
+  Logger.log(msg);
+  alarmSend(msg, null, null, false);
+}
+
+/** SwitchBot calls this (no family code, the secret ?sb= is the check). */
+function lockWebhook(e) {
+  let ev; try { ev = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false }); }
+  const c = ev.context || {};
+  const log = JSON.parse(SETTINGS.getProperty("lock_log") || "[]");
+  log.unshift({ ts: Date.now(), ev: ev });
+  SETTINGS.setProperty("lock_log", JSON.stringify(log.slice(0, 15)).slice(0, 8500));
+  if (/lock/i.test(String(c.deviceType || "")) && c.lockState) {
+    const s = lockState();
+    s.state = String(c.lockState).toLowerCase(); s.at = Date.now();
+    if (c.doorState) s.door = String(c.doorState).toLowerCase();
+    if (c.battery != null) s.battery = c.battery;
+    SETTINGS.setProperty("lock_state", JSON.stringify(s));
+  }
+  if (LOCK_TEST) alarmSend("🔐 Lock event (test) · " + fmtTime(Date.now()) + "\n" + JSON.stringify(c).slice(0, 900), null, null, false);
+  return json({ ok: true });
+}
+
+/** Asks the lock directly (used when the last webhook is old). */
+function lockRefresh() {
+  const id = SETTINGS.getProperty("SB_LOCK_ID");
+  if (!id) return lockState();
+  const st = sbApi("get", "/devices/" + id + "/status");
+  if (st.statusCode === 100 && st.body) {
+    const s = lockState();
+    if (st.body.lockState) s.state = String(st.body.lockState).toLowerCase();
+    if (st.body.doorState) s.door = String(st.body.doorState).toLowerCase();
+    if (st.body.battery != null) s.battery = st.body.battery;
+    s.at = Date.now();
+    SETTINGS.setProperty("lock_state", JSON.stringify(s));
+    return s;
+  }
+  return lockState();
+}
+/** Lock or unlock from the script (dashboard, Pablo, the alarm). */
+function lockCommand(cmd) {
+  const id = SETTINGS.getProperty("SB_LOCK_ID");
+  if (!id) return { ok: false, message: "Run setupFrontLock first" };
+  const r = sbApi("post", "/devices/" + id + "/commands", { command: cmd === "unlock" ? "unlock" : "lock", parameter: "default", commandType: "command" });
+  return { ok: r.statusCode === 100, message: r.statusCode === 100 ? (cmd === "unlock" ? "Front door unlocked" : "Front door locked") : "SwitchBot: " + (r.message || r.statusCode) };
+}
+/** Family-code ops: {"action":"lock","op":"status"|"lock"|"unlock"|"log"} */
+function handleLock(b) {
+  const op = String(b.op || "status");
+  if (op === "lock" || op === "unlock") {
+    const r = lockCommand(op);
+    if (r.ok) { const a = alarmRead(); alarmLog(a, "Front door " + op + "ed" + (b.who ? " by " + String(b.who).slice(0, 20) : "") + " (remote)"); alarmWrite(a); }
+    return json(r);
+  }
+  if (op === "log") return json({ ok: true, log: JSON.parse(SETTINGS.getProperty("lock_log") || "[]") });
+  const s = lockState();
+  return json({ ok: true, lock: Date.now() - (s.at || 0) > 30 * 60000 ? lockRefresh() : s });
+}
+/** " · locked 🔒" / " · ⚠️ UNLOCKED" for messages, or "" if the lock hasn't reported in 12 hours. */
+function lockLine() {
+  const s = lockState();
+  if (!s.state || Date.now() - (s.at || 0) > 12 * 3600000) return "";
+  return s.state === "locked" ? " · locked 🔒" : s.state === "unlocked" ? " · ⚠️ UNLOCKED" : " · lock: " + s.state;
 }
