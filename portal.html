@@ -350,6 +350,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     const id = ++reqN; waits[id] = cb;
     N.tv(id, name, new URLSearchParams(params || {}).toString());
   }
+  window.pablo.clipClosed = () => { if(open === "rec") recLoad(); };
   window.pablo.tvDone = (id, body) => { const cb = waits[id]; delete waits[id]; let j; try { j = JSON.parse(body); } catch(e){ j = { error: "The TV sent something unexpected." }; } if(cb) cb(j); };
   function dayDate(n){ const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
   function ymd(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -386,6 +387,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   function fileUrl(c){ let b = ""; try { b = "http://" + N.brain() + ":11440"; } catch(e){} return b + "/portal/tv/file?" + new URLSearchParams({ src: R.src, id: c.id }).toString(); }
   function play(c){
     if(!c) return;
+    if(N && N.clip){                                  // Pablo Show plays it natively (the cameras record H.265)
+      R.cur = c; R.seen.add(c.id);
+      N.clip(new URLSearchParams({ src: R.src, id: c.id }).toString(), timeOf(c.start) + ", " + srcName(), R.src !== "door");
+      return;
+    }
     R.cur = c; R.seen.add(c.id);
     const v = $("pv"), t = ++R.ticket;
     $("ptitle").innerHTML = esc(timeOf(c.start)) + "<small>" + esc(srcName()) + ", " + esc(dayDate(R.day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })) + "</small>";
