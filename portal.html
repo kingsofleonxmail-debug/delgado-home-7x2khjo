@@ -28,17 +28,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #flat{position:fixed;left:0;right:0;top:0;height:60vh;display:none;place-items:center;color:var(--fog);font-size:18px}
 
 /* the deck */
-.deck{position:fixed;z-index:5;left:0;right:0;bottom:0;height:224px;display:grid;grid-template-columns:290px 1fr 196px;align-items:center;padding:0 0 18px 52px}
+.deck{position:fixed;z-index:5;left:0;right:0;bottom:0;height:224px;display:grid;grid-template-columns:268px 1fr 220px;align-items:center;padding:0 0 18px 46px}
 .clock b{display:block;font-family:"Inter Display";font-weight:200;font-size:92px;letter-spacing:-.04em;line-height:1}
 .clock p{margin-top:8px;font-size:17px;line-height:1.35;color:var(--fog)}
 .mid{display:flex;flex-direction:column;gap:18px;min-width:0}
 .state{display:flex;align-items:center;gap:12px;font-size:18px;white-space:nowrap}
 .state i{width:9px;height:9px;border-radius:50%;background:var(--sage);flex:none}
 .state.warn i{background:var(--amber)}.state.bad i{background:var(--red)}
-.keys{display:flex;gap:9px}
-.k{width:92px;height:90px;border-radius:18px;background:var(--deck);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px 13px 12px;transition:background .18s,color .18s,border-color .18s}
+.keys{display:flex;gap:8px}
+.k{width:94px;height:90px;border-radius:18px;background:var(--deck);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:14px 10px 12px;transition:background .18s,color .18s,border-color .18s}
 .k svg,.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.k span{font-size:15px;font-weight:500}
+.k span{font-size:13.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
 .k:active{background:var(--raise)}
 .k.lit{background:#2A2418;border-color:rgba(201,167,107,.38);color:var(--paper)}.k.lit svg{color:var(--brass);opacity:1}
 .k.sel{background:var(--paper);color:var(--ink);border-color:var(--paper)}
@@ -67,15 +67,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .show:active{background:#222B3B}
 
 /* cameras */
-.cams{margin-top:24px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cams{margin-top:24px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .cam{text-align:left}
-.cam .img{height:150px;border-radius:16px;background:#1A2230;border:1px solid var(--line);position:relative;overflow:hidden}
+.cam .img{height:132px;border-radius:16px;background:#1A2230;border:1px solid var(--line);position:relative;overflow:hidden}
 .cam .img img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
 .cam .img img.ok{opacity:1}
 .cam .img .tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:500;color:var(--paper);background:rgba(15,21,32,.7);padding:4px 8px;border-radius:7px}
 .cam b{display:block;margin-top:12px;font-size:18px;font-weight:500}.cam em{font-style:normal;font-size:15px;color:var(--fog)}
 .cam.hot em{color:var(--amber)}
 .empty{margin-top:24px;color:var(--fog);font-size:17px}
+
+/* recordings */
+.chips{margin-top:20px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:44px;padding:0 16px;border-radius:12px;background:var(--raise);border:1px solid var(--line);font-size:16px;display:inline-flex;align-items:center}
+.chip.on{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.chips.days .chip{height:38px;font-size:15px;color:var(--fog)}.chips.days .chip.on{color:var(--ink)}
+.clips{margin-top:16px;position:absolute;left:34px;right:34px;top:214px;bottom:22px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-content:start}
+.clip{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:16px;background:var(--raise);border:1px solid var(--line);text-align:left;min-width:0}
+.clip .t{font-family:"Inter Display";font-weight:300;font-size:26px;letter-spacing:-.01em;min-width:104px}
+.clip .w{min-width:0;flex:1}.clip .w b{display:block;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .w em{font-style:normal;font-size:14px;color:var(--fog)}
+.clip svg{width:18px;height:18px;fill:var(--paper);opacity:.5;flex:none}
+.clip.seen .t{color:var(--fog)}
+.note{color:var(--fog);font-size:17px;grid-column:1/-1;padding:6px 2px}
+#player{position:fixed;inset:0;z-index:9;background:#000;display:none}
+#player.on{display:block}
+#player video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#player .bar{position:absolute;left:0;right:0;top:0;padding:22px 26px;display:flex;align-items:center;gap:16px;background:linear-gradient(180deg,rgba(15,21,32,.85),rgba(15,21,32,0))}
+#player .bar h3{font-family:"Inter Display";font-weight:300;font-size:28px;flex:1}
+#player .bar h3 small{display:block;font-family:Inter;font-size:15px;color:var(--fog);margin-top:4px}
+#player .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;color:var(--fog);text-align:center;max-width:70%}
 
 /* remote */
 .rem{margin-top:18px;display:grid;grid-template-columns:300px 1fr;gap:44px;align-items:start}
@@ -116,14 +137,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="acts"><button class="act main" data-ask="Perimeter check"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Perimeter check</button></div>
 </section>
 
-<section class="sheet" id="s-door" aria-label="Front door">
+<section class="sheet" id="s-rec" aria-label="Recordings">
   <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <h2>Front door</h2><p class="sub">The front camera, live</p>
-  <div class="cams" id="doorcam"></div>
-  <div class="acts">
-    <button class="act main" data-ask="Who's at the door?"><svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4h12v17M4 21h16"/><circle cx="14.5" cy="12.5" r="1"/></svg>Who's at the door?</button>
-    <button class="act" data-ask="Who came to the door today?">Who came today?</button>
-  </div>
+  <h2>Recordings</h2><p class="sub">People and animals the cameras recorded. Doorbell clips are kept 7 days.</p>
+  <div class="chips" id="recsrc"></div>
+  <div class="chips days" id="recday"></div>
+  <div class="clips" id="clips"></div>
 </section>
 
 <section class="sheet" id="s-rem" aria-label="Remote">
@@ -155,6 +174,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   </div>
 </section>
 
+<div id="player" aria-label="Recording">
+  <video id="pv" controls playsinline></video>
+  <div class="bar"><h3 id="ptitle"></h3>
+    <button class="act" id="psave">Save to Google Drive</button>
+    <button class="x" style="position:static" id="pclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="msg" id="pmsg"></p>
+</div>
+
 <div class="deck">
   <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p></div>
   <div class="mid">
@@ -162,7 +189,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div class="keys">
       <button class="k" data-key="alarm" id="k-alarm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span>Alarm</span></button>
       <button class="k" data-key="cam"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Cameras</span></button>
-      <button class="k" data-key="door"><svg viewBox="0 0 24 24"><path d="M6 21V4h12v17M4 21h16"/><circle cx="14.5" cy="12.5" r="1"/></svg><span>Door</span></button>
+      <button class="k" data-key="rec"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Recordings</span></button>
       <button class="k" data-key="seb"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/></svg><span>Sebastian</span></button>
       <button class="k" data-key="lights" id="k-lights"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span>Lights</span></button>
       <button class="k" data-key="rem"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8" r="2"/><path d="M12 14v3"/></svg><span>Remote</span></button>
@@ -253,7 +280,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       $("top").querySelector("span").textContent = ok ? "Pablo is listening" : "Connecting to Pablo's brain";
     },
     remoteDone(ok, msg){ $("rsay").textContent = ok ? "Controls the living room TV" : (msg || "The remote didn't answer."); },
-    close(){ closeSheet(); },
+    close(){ if($("player").classList.contains("on")) closePlayer(); closeSheet(); },
     pause(p){ if(H) H.pause(!!p); }
   };
 
@@ -272,17 +299,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     const d = new Date(ms);
     return (Date.now() - ms < 86400000 ? "Person at " : "Person ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
   }
-  function camTiles(boxId, only){
+  function camTiles(boxId){
     let list = [];
     try { list = JSON.parse((N && N.cams()) || "{}").cams || []; } catch(e){}
-    if(only) list = list.filter(c => /front/i.test(c.name));
     const base = brainBase();
     const box = $(boxId);
     if(!list.length){ box.className = "empty"; box.textContent = "The cameras aren't connected. Pablo's brain on the gaming PC needs to be on."; return; }
     box.className = "cams";
     box.innerHTML = list.map(c => {
+      const src = c.src != null ? String(c.src) : String(c.ch);
       const hot = c.person && Date.now() - c.person < 30 * 60000;
-      return `<button class="cam${hot ? " hot" : ""}" data-cam="${c.ch}" data-name="${esc(c.name)}"><div class="img"><img data-src="${base}/portal/snap?ch=${c.ch}" alt=""><span class="tag">Live</span></div><b>${esc(c.name.replace(/\s*cam$/i, ""))}</b><em>${esc(ago(c.person))}</em></button>`;
+      const sub = src === "door" ? "Front door" : ago(c.person);
+      return `<button class="cam${hot ? " hot" : ""}" data-cam="${esc(src)}" data-name="${esc(c.name)}"><div class="img"><img data-src="${base}/portal/tv/now?src=${encodeURIComponent(src)}" alt=""><span class="tag">Live</span></div><b>${esc(c.name.replace(/\s*cam$/i, ""))}</b><em>${esc(sub)}</em></button>`;
     }).join("");
     refreshSnaps(boxId);
   }
@@ -299,7 +327,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     $("s-" + id).classList.add("on"); $("dim").classList.add("on");
     document.querySelector(`.k[data-key="${id}"]`).classList.add("sel");
     if(id === "cam"){ camTiles("cams"); camTimer = setInterval(() => refreshSnaps("cams"), 3000); }
-    if(id === "door"){ camTiles("doorcam", true); camTimer = setInterval(() => refreshSnaps("doorcam"), 3000); }
+    if(id === "rec") recOpen();
     if(id === "rem") $("rsay").textContent = "Controls the living room TV";
     idle();
   }
@@ -312,7 +340,72 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   }
   // a sheet left open goes away by itself after a minute and a half
   let idleT = null;
-  function idle(){ clearTimeout(idleT); if(open) idleT = setTimeout(() => { closeSheet(); }, 90000); }
+  function idle(){ clearTimeout(idleT); if(open) idleT = setTimeout(() => { if($("player").classList.contains("on")) idle(); else closeSheet(); }, 90000); }
+
+  // ---------------- recordings (the TV's clip server, through Pablo's brain) ----------------
+  const R = { sources: [], src: "door", day: 0, clips: [], seen: new Set(), cur: null, ticket: 0 };
+  let reqN = 0; const waits = {};
+  function tv(name, params, cb){
+    if(!N){ cb({ error: "Open this on the Portal." }); return; }
+    const id = ++reqN; waits[id] = cb;
+    N.tv(id, name, new URLSearchParams(params || {}).toString());
+  }
+  window.pablo.tvDone = (id, body) => { const cb = waits[id]; delete waits[id]; let j; try { j = JSON.parse(body); } catch(e){ j = { error: "The TV sent something unexpected." }; } if(cb) cb(j); };
+  function dayDate(n){ const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
+  function ymd(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function timeOf(ms){ return new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
+  function srcName(){ const o = R.sources.find(x => x.id === R.src); return o ? o.name.replace(/\s*cam$/i, "") : "Camera"; }
+  function recDraw(){
+    $("recsrc").innerHTML = R.sources.map(o => `<button class="chip${o.id === R.src ? " on" : ""}" data-rsrc="${esc(o.id)}">${esc(o.kind === "door" ? "Doorbell" : o.name.replace(/\s*cam$/i, ""))}</button>`).join("");
+    $("recday").innerHTML = [0, 1, 2, 3, 4, 5, 6].map(n => `<button class="chip${n === R.day ? " on" : ""}" data-rday="${n}">${n === 0 ? "Today" : n === 1 ? "Yesterday" : dayDate(n).toLocaleDateString("en-US", { weekday: "long" })}</button>`).join("");
+  }
+  function recOpen(){
+    $("clips").innerHTML = '<p class="note">Loading</p>';
+    tv("sources", {}, j => {
+      if(j.error){ $("recsrc").innerHTML = ""; $("recday").innerHTML = ""; $("clips").innerHTML = `<p class="note">${esc(j.error)}</p>`; return; }
+      R.sources = j.sources || [];
+      if(!R.sources.find(o => o.id === R.src) && R.sources.length) R.src = R.sources[0].id;
+      recDraw(); recLoad();
+    });
+  }
+  function recLoad(){
+    const t = ++R.ticket;
+    $("clips").innerHTML = '<p class="note">Loading</p>';
+    tv("clips", { src: R.src, day: ymd(dayDate(R.day)) }, j => {
+      if(t !== R.ticket) return;
+      if(j.error){ $("clips").innerHTML = `<p class="note">${esc(j.error)}</p>`; return; }
+      R.clips = j.clips || [];
+      if(!R.clips.length){ $("clips").innerHTML = `<p class="note">Nothing recorded ${R.day === 0 ? "today" : R.day === 1 ? "yesterday" : "that day"} on ${esc(srcName())}.</p>`; return; }
+      $("clips").innerHTML = R.clips.map((c, i) => {
+        const len = c.end > c.start ? Math.round((c.end - c.start) / 1000) : 0;
+        const what = c.said || (R.src === "door" ? "At the front door" : "Recorded on " + srcName());
+        return `<button class="clip${R.seen.has(c.id) ? " seen" : ""}" data-clip="${i}"><span class="t">${timeOf(c.start)}</span><span class="w"><b>${esc(what)}</b><em>${len ? Math.floor(len / 60) + ":" + String(len % 60).padStart(2, "0") : "Clip"}</em></span><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`;
+      }).join("");
+    });
+  }
+  function fileUrl(c){ let b = ""; try { b = "http://" + N.brain() + ":11440"; } catch(e){} return b + "/portal/tv/file?" + new URLSearchParams({ src: R.src, id: c.id }).toString(); }
+  function play(c){
+    if(!c) return;
+    R.cur = c; R.seen.add(c.id);
+    const v = $("pv"), t = ++R.ticket;
+    $("ptitle").innerHTML = esc(timeOf(c.start)) + "<small>" + esc(srcName()) + ", " + esc(dayDate(R.day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })) + "</small>";
+    $("psave").textContent = "Save to Google Drive"; $("psave").disabled = false;
+    $("pmsg").textContent = R.src === "door" ? "Loading" : "Getting the clip from the camera hub";
+    $("player").classList.add("on");
+    v.removeAttribute("src"); v.load();
+    const start = () => { if(t !== R.ticket) return; $("pmsg").textContent = ""; v.src = fileUrl(c); v.play().catch(() => {}); };
+    if(R.src === "door") start();
+    else tv("prep", { src: R.src, id: c.id }, j => { if(t !== R.ticket) return; if(j.ok === false || j.error){ $("pmsg").textContent = j.error || "The camera hub wouldn't send that clip."; return; } start(); });
+  }
+  function closePlayer(){ R.ticket++; const v = $("pv"); v.pause(); v.removeAttribute("src"); v.load(); $("player").classList.remove("on"); recLoad(); }
+  $("pclose").addEventListener("click", e => { e.stopPropagation(); closePlayer(); });
+  $("psave").addEventListener("click", e => {
+    e.stopPropagation();
+    const c = R.cur; if(!c) return;
+    $("psave").textContent = "Saving"; $("psave").disabled = true;
+    tv("drive", { src: R.src, id: c.id }, j => { $("psave").textContent = j.ok === false || j.error ? (j.error || "Couldn't save it") : "Saved to Google Drive"; });
+  });
+  $("pv").addEventListener("error", () => { if($("pv").getAttribute("src")) $("pmsg").textContent = "That clip wouldn't play."; });
 
   // ---------------- taps ----------------
   document.addEventListener("click", e => {
@@ -334,7 +427,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     const l = e.target.closest("[data-launch]");
     if(l){ N && N.remote("launch", l.dataset.launch); return; }
     const c = e.target.closest("[data-cam]");
-    if(c){ N && N.camera(+c.dataset.cam, c.dataset.name); return; }
+    if(c){ N && N.camera(c.dataset.cam, c.dataset.name); return; }
+    const sc = e.target.closest("[data-rsrc]");
+    if(sc){ R.src = sc.dataset.rsrc; recDraw(); recLoad(); return; }
+    const dc = e.target.closest("[data-rday]");
+    if(dc){ R.day = +dc.dataset.rday; recDraw(); recLoad(); return; }
+    const cl = e.target.closest("[data-clip]");
+    if(cl){ play(R.clips[+cl.dataset.clip]); return; }
   });
   // hold the clock for Pablo's settings
   let holdT = null;
