@@ -1679,7 +1679,7 @@ function handleHouse(b) {
   }
   if (op === "status") {
     const hb = JSON.parse(cache.get("house_hb") || "null");
-    return json({ tv: hb, now: Date.now(), cam: camState(), lights: readShelly() });
+    return json({ tv: hb, now: Date.now(), cam: camState(), lights: readShelly(), lock: lockState() });
   }
 
   // ---- from the TV ----
@@ -1886,7 +1886,7 @@ function handleAlarm(b) {
     return json({ mode: a.mode, since: a.since || 0, by: a.by || "", exitUntil: a.exitUntil || 0, entry: a.entry || null,
                   alarmAt: a.alarmAt || 0, pinSet: !!a.pinHash, doors: alarmDoors(), tv: tv, presence: a.presence,
                   house: JSON.parse(CacheService.getScriptCache().get("alarm_house") || "null"),
-                  log: a.log.slice(0, 25), now: Date.now() });
+                  log: a.log.slice(0, 25), lock: lockState(), now: Date.now() });
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -1972,6 +1972,11 @@ function handleAlarm(b) {
         if (h >= 22 || h < 1) alarmSend("🏠 Mom is home · " + fmtTime(Date.now()), null, null, false);
       }
       let msg = who + (home ? " is home" : " left") + (src === "wifi" ? " (Wi-Fi)" : "");
+      // The front door was unlocked while armed and this phone gets home a moment later: same person, disarm
+      if (home && before && before.home === false && a.mode !== "off" && a.lockUnlockAt && Date.now() - a.lockUnlockAt < 3 * 60000 &&
+          lockState().state === "unlocked") {
+        lockDisarm(a, who); msg += " · disarmed (front door was just unlocked)";
+      }
       if (!before || before.home !== home) alarmLog(a, msg);
       // Both boys just went out (Wi-Fi): one message with the front door
       if (!home && ["Julien", "Vinny"].indexOf(who) >= 0 && (!before || before.home !== false) &&
@@ -2539,7 +2544,8 @@ function testNetNightly() {
 // this script every time the lock changes (a webhook to this web app with a secret ?sb= in the address).
 // Step 1 (now): every lock event is saved and, while LOCK_TEST is on, sent to Telegram quietly as-is, so we can
 // see what the Lock Ultra really reports (keypad vs fingerprint vs knob vs app) before the alarm acts on it.
-const LOCK_TEST = true;
+const LOCK_TEST = false;                 // true = send every raw lock event to Telegram (testing)
+const LOCK_ARRIVED_MS = 10 * 60000;      // a family phone that got home this recently + the front door unlocking = disarm
 const SB_API = "https://api.switch-bot.com/v1.1";
 
 function sbKeys() {
@@ -2598,12 +2604,25 @@ function lockWebhook(e) {
   const log = JSON.parse(SETTINGS.getProperty("lock_log") || "[]");
   log.unshift({ ts: Date.now(), ev: ev });
   SETTINGS.setProperty("lock_log", JSON.stringify(log.slice(0, 15)).slice(0, 8500));
-  if (/lock/i.test(String(c.deviceType || "")) && c.lockState) {
-    const s = lockState();
-    s.state = String(c.lockState).toLowerCase(); s.at = Date.now();
-    if (c.doorState) s.door = String(c.doorState).toLowerCase();
-    if (c.battery != null) s.battery = c.battery;
-    SETTINGS.setProperty("lock_state", JSON.stringify(s));
+  if (/lock/i.test(String(c.deviceType || "")) && c.lockState && !/keypad/i.test(String(c.deviceType))) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const s = lockState(), sample = Number(c.timeOfSample) || Date.now();
+      // Each unlock arrives with a stale "LOCKED" stamped a millisecond earlier: the newest sample wins
+      if (sample >= (s.sample || 0)) {
+        const was = s.state, now = String(c.lockState).toLowerCase();
+        s.state = now; s.sample = sample; s.at = Date.now();
+        if (c.battery != null) s.battery = c.battery;
+        SETTINGS.setProperty("lock_state", JSON.stringify(s));
+        if (now !== was && (now === "locked" || now === "unlocked")) lockChanged(now);
+        if (c.battery != null && c.battery <= 20 && !s.lowTold) {
+          s.lowTold = true; SETTINGS.setProperty("lock_state", JSON.stringify(s));
+          alarmSend("🔋 Front door lock battery is at " + c.battery + "% — charge it soon.", null, null, false);
+        }
+        if (c.battery != null && c.battery > 40 && s.lowTold) { s.lowTold = false; SETTINGS.setProperty("lock_state", JSON.stringify(s)); }
+      }
+    } finally { lock.releaseLock(); }
   }
   if (LOCK_TEST) alarmSend("🔐 Lock event (test) · " + fmtTime(Date.now()) + "\n" + JSON.stringify(c).slice(0, 900), null, null, false);
   return json({ ok: true });
@@ -2617,7 +2636,6 @@ function lockRefresh() {
   if (st.statusCode === 100 && st.body) {
     const s = lockState();
     if (st.body.lockState) s.state = String(st.body.lockState).toLowerCase();
-    if (st.body.doorState) s.door = String(st.body.doorState).toLowerCase();
     if (st.body.battery != null) s.battery = st.body.battery;
     s.at = Date.now();
     SETTINGS.setProperty("lock_state", JSON.stringify(s));
@@ -2649,4 +2667,34 @@ function lockLine() {
   const s = lockState();
   if (!s.state || Date.now() - (s.at || 0) > 12 * 3600000) return "";
   return s.state === "locked" ? " · locked 🔒" : s.state === "unlocked" ? " · ⚠️ UNLOCKED" : " · lock: " + s.state;
+}
+
+/**
+ * The front door locked or unlocked. The lock can't say how (keypad, fingerprint, key or the knob inside), so
+ * an unlock disarms only together with a family phone that just got home. No phone = the usual countdown + PIN.
+ */
+function lockChanged(state) {
+  const a = alarmRead();
+  alarmLog(a, "Front door " + state);
+  if (state === "unlocked" && a.mode !== "off") {
+    const who = lockArrived(a);
+    if (who) lockDisarm(a, who);
+    else { a.lockUnlockAt = Date.now(); alarmLog(a, "Front door unlocked while armed — no family phone just got home, PIN needed"); }
+  }
+  if (state === "locked") a.lockUnlockAt = 0;
+  alarmWrite(a);
+}
+/** Who got home in the last few minutes (Wi-Fi joined or a geofence said home), or "". */
+function lockArrived(a) {
+  return ALARM_PEOPLE.filter(function (p) {
+    const x = a.presence[p];
+    return x && x.home !== false && x.since && Date.now() - x.since < LOCK_ARRIVED_MS;
+  })[0] || "";
+}
+function lockDisarm(a, who) {
+  const wasAlarm = !!a.alarmAt;
+  alarmSet(a, "off", who, "front door unlocked + " + who + "'s phone just got home");
+  a.lockUnlockAt = 0;
+  alarmSend((wasAlarm ? "✅ Alarm stopped" : "🔓 Alarm disarmed") + " — front door unlocked and " + who + "'s phone just got home · " +
+    fmtTime(Date.now()), null, null, wasAlarm);
 }

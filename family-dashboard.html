@@ -2217,6 +2217,10 @@ function renderStatus(d){
     const p = tv.pablo || "";
     chips.push("<span class='hchip " + (p === "ok" && tvOk ? "ok" : "bad") + "' title='" + esc(p) + "'><i></i>🎩 Pablo <small>" + (p === "ok" ? "ready" : p === "not set up" ? "not set up" : "PC off") + "</small></span>");
   }
+  const lk = d.lock || {};
+  if(lk.state === "locked" || lk.state === "unlocked")
+    chips.push("<button type='button' class='hchip " + (lk.state === "locked" ? "ok" : "warn") + "' id='hsLock'><i></i>" + (lk.state === "locked" ? "🔒" : "🔓") +
+      " Front door <small>" + lk.state + (lk.battery >= 0 && lk.battery <= 20 ? " · 🔋" + lk.battery + "%" : "") + "</small></button>");
   const cam = d.cam || {};
   chips.push("<button type='button' class='hchip " + (cam.on ? "ok" : "warn") + "' id='hsAlerts'><i></i>🔔 Alerts <small>" + esc(cam.on ? "on" : (cam.label || "off").replace("Muted until", "muted till")) + "</small></button>");
   const L = d.lights || {};
@@ -2232,7 +2236,12 @@ function renderStatus(d){
 }
 async function pullStatus(){ try { renderStatus(await api({ action:"house", op:"status" })); } catch(e){} }
 $("hsStrip").addEventListener("click", async e => {
-  if(e.target.closest("#hsAlerts")){
+  if(e.target.closest("#hsLock")){
+    const st = HOUSE.status && HOUSE.status.lock && HOUSE.status.lock.state, op = st === "locked" ? "unlock" : "lock";
+    if(op === "unlock" && !confirm("Unlock the front door?")) return;
+    try { const r = await api({ action:"lock", op, who:"Dashboard" }); if(r && r.message) $("hsSub").textContent = r.message; } catch(err){}
+    setTimeout(pullStatus, 4000); setTimeout(pullStatus, 10000);
+  } else if(e.target.closest("#hsAlerts")){
     const on = HOUSE.status && HOUSE.status.cam && HOUSE.status.cam.on;
     try { const st = await api({ action:"doorbell", op:"camset", mode: on ? "off" : "on" }); renderCam(st); HOUSE.status.cam = st; renderStatus(HOUSE.status); } catch(err){}
   } else if(e.target.closest("#hsLights")){
@@ -3211,7 +3220,8 @@ function renderAlarm(){
   const tvAge = d.tv ? (d.now - d.tv.at) : Infinity;
   $("alSub").textContent = tvAge < 120000 ? "The TV is watching the doors" : "⚠️ The TV hasn't checked in lately — the alarm needs the TV on";
   const doors = (d.doors && d.doors.list) || [];
-  $("alDoors").innerHTML = doors.length ? doors.map(x => `<div class="al-door${x.open ? " open" : ""}">${x.open ? "🔴" : "🟢"} ${esc(x.name)}<small>${x.open ? "Open" : "Closed"}${x.bat >= 0 && x.bat <= 20 ? " · battery " + x.bat + "%" : ""}</small></div>`).join("")
+  const lk = d.lock && (d.lock.state === "locked" || d.lock.state === "unlocked") ? d.lock.state : "";
+  $("alDoors").innerHTML = doors.length ? doors.map(x => `<div class="al-door${x.open ? " open" : ""}">${x.open ? "🔴" : "🟢"} ${esc(x.name)}<small>${x.open ? "Open" : "Closed"}${lk && /front/i.test(x.name) ? (lk === "locked" ? " · 🔒 Locked" : " · 🔓 Unlocked") : ""}${x.bat >= 0 && x.bat <= 20 ? " · battery " + x.bat + "%" : ""}</small></div>`).join("")
     : `<div class="empty">No door readings yet — they show up once the TV app is updated.</div>`;
   $("alArm").hidden = d.mode !== "off";
   if(!ALARM.setting){
