@@ -2069,14 +2069,6 @@ function alarmTv(b) {
         if (e.tell) alarmSend("ℹ️ " + String(e.text || "").slice(0, 300), null, null, false);
       }
     });
-    // A boy out for more than 4 hours: one note per outing
-    ["Julien", "Vinny"].forEach(function (k) {
-      const p = a.presence[k];
-      if (p && p.home === false && p.since && !p.told4h && alarmAway(a, k) && Date.now() - p.since > 4 * 3600000) {
-        p.told4h = true; changed = true;
-        alarmSend("⏰ " + k + " has been out for over 4 hours (left around " + fmtTime(p.since) + ").", null, null, false);
-      }
-    });
     // Vinny's school-time arm: at 8:30, disarm if someone's home, otherwise stay armed
     const tz = Session.getScriptTimeZone(), today = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
     if (a.school === today && a.mode !== "off" && !a.alarmAt && Utilities.formatDate(new Date(), tz, "HH:mm") >= ALARM_SCHOOL_OFF) {
