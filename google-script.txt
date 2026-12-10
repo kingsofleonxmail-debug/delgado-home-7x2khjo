@@ -2098,7 +2098,7 @@ function alarmTv(b) {
   }
   return json({ mode: a.mode, since: a.since || 0, exitUntil: a.exitUntil || 0, extend: a.extend || 0,
                 alarmAt: a.alarmAt || 0, pinSalt: a.pinSalt || "", pinHash: a.pinHash || "",
-                active: watching(), roomCal: roomCal, presence: a.presence, now: Date.now() });
+                active: watching(), roomCal: roomCal, presence: a.presence, lock: lockState(), now: Date.now() });
 }
 
 /**
