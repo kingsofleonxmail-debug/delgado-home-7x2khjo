@@ -13,7 +13,19 @@
 //   TELEGRAM_CHAT_ID   - optional, run findTelegramChat to get it (comma-separate for more than one)
 // Front door: run setupDoorbell once from the editor so the script may save doorbell clips to your Google Drive.
 const SETTINGS = PropertiesService.getScriptProperties();
-const FAMILY_CODE = SETTINGS.getProperty("FAMILY_CODE") || "CHANGE-ME";
+// The settings below are read once and kept in the script's cache for 10 minutes (every request used to
+// read them one by one). After changing one in Script Properties, it takes effect within 10 minutes.
+const CONF = (function () {
+  const keys = ["FAMILY_CODE", "NTFY_TOPIC", "ALERT_EMAIL", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID", "ANTHROPIC_API_KEY",
+                "GOOGLE_TTS_KEY", "TTS_VOICE", "RECAP_EMAIL", "MORNING_VOICE", "NET_PIN"];
+  const cache = CacheService.getScriptCache();
+  try { const c = cache.get("conf_v1"); if (c) return JSON.parse(c); } catch (err) { /* read them fresh */ }
+  const all = SETTINGS.getProperties(), out = {};
+  keys.forEach(function (k) { out[k] = all[k] || ""; });
+  try { cache.put("conf_v1", JSON.stringify(out), 600); } catch (err) { /* fine: read fresh next time */ }
+  return out;
+})();
+const FAMILY_CODE = CONF.FAMILY_CODE || "CHANGE-ME";
 
 // School tracker \u2014 same order as the dashboard. Task 0 = Left for school, task 1 = Arrived at school.
 const KIDS = ["Julien", "Vinny"];
@@ -23,20 +35,20 @@ const ARRIVED_TASK = 1;
 const SCHOOL_WINDOW = { start: "06:30", end: "09:00" };
 
 // Arrival alerts \u2014 fill in one or both. Leave "" to switch that alert off.
-const NTFY_TOPIC = SETTINGS.getProperty("NTFY_TOPIC") || "";
-const ALERT_EMAIL = SETTINGS.getProperty("ALERT_EMAIL") || "";
-const TELEGRAM_TOKEN = (SETTINGS.getProperty("TELEGRAM_TOKEN") || "").trim();
-const TELEGRAM_CHAT_ID = (SETTINGS.getProperty("TELEGRAM_CHAT_ID") || "").trim();
+const NTFY_TOPIC = CONF.NTFY_TOPIC || "";
+const ALERT_EMAIL = CONF.ALERT_EMAIL || "";
+const TELEGRAM_TOKEN = (CONF.TELEGRAM_TOKEN || "").trim();
+const TELEGRAM_CHAT_ID = (CONF.TELEGRAM_CHAT_ID || "").trim();
 
 // Mom's work \u2014 locations must match the dashboard and the Android app
 const WORK_LOCATIONS = ["Wilkes-Barre", "Kingston"];
 
 // Recipe \u2192 shopping list. Paste an Anthropic API key here for smart cleanup (store-friendly names,
 // combined duplicates, sorted by aisle). Leave "" and it still works with basic cleanup.
-const ANTHROPIC_API_KEY = SETTINGS.getProperty("ANTHROPIC_API_KEY") || "";
+const ANTHROPIC_API_KEY = CONF.ANTHROPIC_API_KEY || "";
 // Daily briefing voice: a Google Cloud API key with the Text-to-Speech API turned on.
-const GOOGLE_TTS_KEY = (SETTINGS.getProperty("GOOGLE_TTS_KEY") || "").trim();
-const DEFAULT_VOICE = (SETTINGS.getProperty("TTS_VOICE") || "en-US-Chirp3-HD-Charon").trim();
+const GOOGLE_TTS_KEY = (CONF.GOOGLE_TTS_KEY || "").trim();
+const DEFAULT_VOICE = (CONF.TTS_VOICE || "en-US-Chirp3-HD-Charon").trim();
 const CLEANUP_MODEL = "claude-haiku-5-5";
 const SKIP_INGREDIENTS = ["salt", "pepper", "water"];   // never added (bell peppers etc. are kept)
 const AISLES = ["Produce", "Meat & Seafood", "Dairy & Eggs", "Bakery", "Pantry", "Spices & Baking", "Frozen", "Drinks", "Other"];
@@ -316,12 +328,13 @@ function handleShelly(b) {
     props.deleteProperty("shelly_err");
     props.setProperty("shelly_cmd", want);             // pending command for the TV
     props.setProperty("shelly_cmd_at", String(Date.now()));
+    lightsNote();                                      // wakes the TV's waiting check right away
     return json({ ok: true, queued: want === "true", on: cur === "true", ts: Number(props.getProperty("shelly_ts") || 0) });
   }
 
   if (op === "report") {
     // TV reports the plug's real state (or that it couldn't reach the plug)
-    props.setProperty("shelly_seen", String(Date.now()));   // the TV is alive
+    CacheService.getScriptCache().put("shelly_seen", String(Date.now()), 21600);   // the TV is alive
     if (typeof b.error === "string" && b.error) {
       props.setProperty("shelly_err", b.error.slice(0, 160));
     } else if (b.on === true || b.on === false) {
@@ -345,12 +358,16 @@ function handleShelly(b) {
   }
 
   if (op === "poll") {
-    props.setProperty("shelly_seen", String(Date.now()));   // the TV is alive
-    // While someone has the dashboard open the TV waits here (up to 15 s) and gets a tap the moment it happens
+    const cache = CacheService.getScriptCache();
+    cache.put("shelly_seen", String(Date.now()), 21600);   // the TV is alive (cache: this runs every 30 s)
+    // While someone has the dashboard open the TV waits here (up to 15 s) and gets a tap the moment it happens.
+    // The wait watches a small note in the cache (set with each command), not the saved settings: those count
+    // toward Google's daily limit, and this loop looks twice a second. The saved command is read once, below.
     if (b.wait && watching()) {
       const until = Date.now() + 15000;
-      while (Date.now() < until && !props.getProperty("shelly_cmd") && !wledPending()) Utilities.sleep(400);
+      while (Date.now() < until && !cache.get("lights_note")) Utilities.sleep(400);
     }
+    cache.remove("lights_note");
     // TV checks for a pending command; if the command is older than 2 min it's stale — drop it
     const cmd = props.getProperty("shelly_cmd");
     const cmdAt = Number(props.getProperty("shelly_cmd_at") || 0);
@@ -385,6 +402,7 @@ function handleWled(b) {
     if (!st || typeof st !== "object" || JSON.stringify(st).length > 1500) return json({ ok: false, message: "Bad state" });
     const id = Utilities.getUuid().slice(0, 8);
     props.setProperty("wled_cmd", JSON.stringify({ id: id, state: st, label: String(b.label || "").slice(0, 60), at: Date.now() }));
+    lightsNote();
     props.deleteProperty("wled_err");
     return json({ ok: true, id: id });
   }
@@ -403,6 +421,9 @@ function handleWled(b) {
   markWatch();
   return json(readWled());
 }
+
+/** A note in the cache that a lights command (Christmas lights or TV lights) is waiting for the TV. */
+function lightsNote() { CacheService.getScriptCache().put("lights_note", "1", 120); }
 
 function wledPending() {
   const cmd = JSON.parse(PropertiesService.getScriptProperties().getProperty("wled_cmd") || "null");
@@ -425,7 +446,7 @@ function readShelly() {
   const cmdAt = Number(props.getProperty("shelly_cmd_at") || 0);
   return { on: on === "true" ? true : on === "false" ? false : null, ts: ts,
            pending: !!cmd && Date.now() - cmdAt < 120000,
-           seen: Number(props.getProperty("shelly_seen") || 0),     // last time the TV checked in
+           seen: Number(CacheService.getScriptCache().get("shelly_seen") || props.getProperty("shelly_seen") || 0),   // last time the TV checked in
            error: props.getProperty("shelly_err") || "" };
 }
 
@@ -989,7 +1010,7 @@ function handleGame(b) {
 // Telegram gets the quick text; email gets the report card.
 // Set up once: run setupDailyRecap from the editor. Try it any time: run testDailyRecap.
 // Email goes to RECAP_EMAIL (Script Properties), or ALERT_EMAIL if RECAP_EMAIL isn't set.
-const RECAP_EMAIL = (SETTINGS.getProperty("RECAP_EMAIL") || ALERT_EMAIL || "").trim();
+const RECAP_EMAIL = (CONF.RECAP_EMAIL || ALERT_EMAIL || "").trim();
 
 function setupDailyRecap() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "dailyRecap") ScriptApp.deleteTrigger(t); });
@@ -1108,7 +1129,7 @@ function buildRecap(date) {
 // Set up once: run setupMorningBriefing. Try it any time: run testMorningBriefing.
 const HOME = { name: "Pittston", lat: 41.3259, lon: -75.7894 };
 const BIN_DAYS = { 1: "Cardboard", 2: "Plastics and Garbage" };   // Mon, Tue (morning pickups)
-const MORNING_VOICE = (SETTINGS.getProperty("MORNING_VOICE") || DEFAULT_VOICE).trim();
+const MORNING_VOICE = (CONF.MORNING_VOICE || DEFAULT_VOICE).trim();
 const MORNING_QUOTES = [
   "Victory belongs to the most persevering.",
   "A leader is a dealer in hope.",
@@ -2181,7 +2202,7 @@ function alarmLink(q) {
 // and asks every 30 seconds which devices should be paused right now ("poll").
 // The dashboard's Network section reads and changes everything else, but only with the network PIN:
 // add NET_PIN in Project Settings > Script Properties (only Dad and Mom should know it, the boys shouldn't).
-const NET_PIN = (SETTINGS.getProperty("NET_PIN") || "").trim();
+const NET_PIN = (CONF.NET_PIN || "").trim();
 const NET_DASH = "https://kingsofleonxmail-debug.github.io/delgado-home-7x2khjo/family-dashboard.html#net";
 const NET_OWNERS = ["Dad", "Mom", "Julien", "Vinny", "House"];
 const NET_BED_PEOPLE = ["Julien", "Vinny"];
