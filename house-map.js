@@ -3,6 +3,7 @@
  * state = {
  *   mode: "off|home|away|basement", phase: "idle|exit|count|siren", secs, entryDoor, time: "6:54 PM",
  *   doors:   [{ name, open, bat }],            // "Side porch", "Slider", "Front", "Basement"
+ *   lock:    "locked" | "unlocked" | "",     // the front door smart lock
  *   motion:  [{ name, motion, online }],       // ESPectre boards: "Kitchen", "Dining Room"
  *   people:  [{ name, room }],                 // room-tracked phones (Dad, Mom): "Living room", "Kitchen", ...
  *   presence:{ Julien: { home, since }, ... }, // home / away from the router
@@ -111,6 +112,7 @@
       o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '" stroke="' + (open ? RED : "#0f1311") + '" stroke-width="5"/>');
       o.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + (open ? 7 : 5) + '" fill="' + (!d ? MUTED : open ? RED : G) + '"' + (open ? ' class="alert"' : '') + '/>');
     });
+    o.push(lockBadge(st.lock, G));
 
     // cameras: quiet glyphs, red for a minute after they see someone
     var cams = st.cams || {};
@@ -244,6 +246,7 @@
       o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[2] + '" y2="' + p[3] + '" stroke="' + (open ? "#ff4d4d" : "#3dff9a") + '" stroke-width="6"/>');
       o.push('<circle cx="' + (p[0] + p[2]) / 2 + '" cy="' + (p[1] + p[3]) / 2 + '" r="' + (open ? 11 : 8) + '" fill="' + col + '"' + (open ? ' class="pulse"' : '') + '/>');
     });
+    o.push(lockBadge(st.lock, "#22e07a"));
 
     // ---- motion sensors (+ the Bluetooth ears next to them) ----
     (st.motion || []).forEach(function (m) {
@@ -361,10 +364,20 @@
   }
 
   /** The side panel as plain HTML rows (the phone, where the map runs full width). */
+  /** A small padlock just outside the front door: green locked, amber unlocked, nothing when the lock hasn't reported. */
+  function lockBadge(lock, green) {
+    if (lock !== "locked" && lock !== "unlocked") return "";
+    var col = lock === "locked" ? green : "#ffb13d", x = 172, y = 590;
+    return '<g transform="translate(' + x + ',' + y + ')"><rect x="-8" y="-1" width="16" height="12" rx="2" fill="' + col + '"/>' +
+      '<path d="' + (lock === "locked" ? "M-5 -1V-5a5 5 0 0 1 10 0V-1" : "M-5 -1V-5a5 5 0 0 1 10 0V-8") + '" fill="none" stroke="' + col + '" stroke-width="2.2"/>' +
+      '<text x="14" y="9" font-size="11" fill="' + col + '">' + (lock === "locked" ? "Locked" : "Unlocked") + '</text></g>';
+  }
   houseMap.rows = function (st) {
     st = st || {};
     var now = st.now || Date.now(), out = { doors: [], motion: [], people: [] };
-    (st.doors || []).forEach(function (d) { out.doors.push([d.open ? "🔴" : "🟢", d.name, (d.open ? "open" : "closed") + (d.bat >= 0 && d.bat <= 20 ? " · 🔋" + d.bat + "%" : "")]); });
+    (st.doors || []).forEach(function (d) { out.doors.push([d.open ? "🔴" : "🟢", d.name, (d.open ? "open" : "closed") +
+      (/front/i.test(d.name) && st.lock === "locked" ? " · 🔒" : /front/i.test(d.name) && st.lock === "unlocked" ? " · 🔓" : "") +
+      (d.bat >= 0 && d.bat <= 20 ? " · 🔋" + d.bat + "%" : "")]); });
     (st.motion || []).forEach(function (m) { out.motion.push([!m.online ? "⚪" : m.motion ? "🟡" : "🟢", m.name, !m.online ? "offline" : m.motion ? "motion" : "still"]); });
     var pres = st.presence || {};
     ["Dad", "Mom", "Julien", "Vinny"].forEach(function (n) {
