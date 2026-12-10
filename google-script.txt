@@ -1700,7 +1700,7 @@ function handleHouse(b) {
   }
   if (op === "status") {
     const hb = JSON.parse(cache.get("house_hb") || "null");
-    return json({ tv: hb, now: Date.now(), cam: camState(), lights: readShelly(), lock: lockState() });
+    return json({ tv: hb, now: Date.now(), cam: camState(), lights: readShelly(), lock: lockFresh() });
   }
 
   // ---- from the TV ----
@@ -1907,7 +1907,7 @@ function handleAlarm(b) {
     return json({ mode: a.mode, since: a.since || 0, by: a.by || "", exitUntil: a.exitUntil || 0, entry: a.entry || null,
                   alarmAt: a.alarmAt || 0, pinSet: !!a.pinHash, doors: alarmDoors(), tv: tv, presence: a.presence,
                   house: JSON.parse(CacheService.getScriptCache().get("alarm_house") || "null"),
-                  log: a.log.slice(0, 25), lock: lockState(), now: Date.now() });
+                  log: a.log.slice(0, 25), lock: lockFresh(), now: Date.now() });
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -2656,6 +2656,33 @@ function lockRefresh() {
   }
   return lockState();
 }
+/** Saves a new state; a real change runs the same alarm rules as a webhook (lockChanged). */
+function lockSet(state) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const s = lockState(), was = s.state;
+    s.state = state; s.at = Date.now();
+    SETTINGS.setProperty("lock_state", JSON.stringify(s));
+    if (state !== was && (state === "locked" || state === "unlocked")) lockChanged(state);
+  } finally { lock.releaseLock(); }
+}
+/** The saved state, asking the lock itself when nothing has come in for 30 minutes (at most every 10 minutes). */
+function lockFresh() {
+  const s = lockState();
+  if (Date.now() - (s.at || 0) < 30 * 60000 || !SETTINGS.getProperty("SB_LOCK_ID")) return s;
+  const cache = CacheService.getScriptCache();
+  if (cache.get("lock_try")) return s;
+  cache.put("lock_try", "1", 600);
+  try {
+    const was = s.state, now = lockRefresh();
+    if (now.state && now.state !== was && (now.state === "locked" || now.state === "unlocked")) {
+      const lock = LockService.getScriptLock(); lock.waitLock(10000);
+      try { lockChanged(now.state); } finally { lock.releaseLock(); }
+    }
+    return now;
+  } catch (err) { return s; }
+}
 /** Lock or unlock from the script (dashboard, Pablo, the alarm). */
 function lockCommand(cmd) {
   const id = SETTINGS.getProperty("SB_LOCK_ID");
@@ -2668,8 +2695,13 @@ function handleLock(b) {
   const op = String(b.op || "status");
   if (op === "lock" || op === "unlock") {
     const r = lockCommand(op);
-    if (r.ok) { const a = alarmRead(); alarmLog(a, "Front door " + op + "ed" + (b.who ? " by " + String(b.who).slice(0, 20) : "") + " (remote)"); alarmWrite(a); }
-    return json(r);
+    if (r.ok) {
+      const a = alarmRead(); alarmLog(a, "Front door " + op + "ed" + (b.who ? " by " + String(b.who).slice(0, 20) : "") + " (remote)"); alarmWrite(a);
+      // SwitchBot said the command worked, but it doesn't always send its webhook for a command from the cloud,
+      // so the screens would keep the old state. Save it here (a later webhook or check still corrects it).
+      lockSet(op === "unlock" ? "unlocked" : "locked");
+    }
+    return json(Object.assign(r, { lock: lockState() }));
   }
   if (op === "log") return json({ ok: true, log: JSON.parse(SETTINGS.getProperty("lock_log") || "[]") });
   const s = lockState();
