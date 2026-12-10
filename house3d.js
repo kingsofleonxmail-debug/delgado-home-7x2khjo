@@ -250,7 +250,10 @@ const ring2=ring.clone();ring2.position.y=.06;ring2.scale.set(1.02,1,1.02);root.
 const doorN={Front:[0,1],'Side porch':[.6,1],Slider:[0,-1],Basement:[-1,0]};
 const doorsDef={Front:[-1.94,3.6,3.3],'Side porch':[3.33,3.6,-1.6],Slider:[2.78,4.9,-8.2],Basement:[-5.2,2,-3.98]};
 const markers={};
-function label(name,state){const c=document.createElement('canvas');c.width=360;c.height=96;const g=c.getContext('2d');const open=state==='open';g.fillStyle='rgba(8,12,11,.82)';g.beginPath();g.roundRect(4,8,352,80,40);g.fill();g.fillStyle=open?'#ff6b5e':'#5dd39e';g.beginPath();g.arc(48,48,16,0,7);g.fill();g.fillStyle='#f2f5f3';g.font='600 34px Figtree, sans-serif';g.fillText(name,78,47);g.fillStyle=open?'#ffb3ab':'#a9d9c2';g.font='500 24px Figtree, sans-serif';g.fillText(open?'Open':'Closed',78,74);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+function label(name,state,lock){const c=document.createElement('canvas');c.width=360;c.height=96;const g=c.getContext('2d');const open=state==='open',unl=lock==='unlocked';g.fillStyle='rgba(8,12,11,.82)';g.beginPath();g.roundRect(4,8,352,80,40);g.fill();g.fillStyle=open?'#ff6b5e':'#5dd39e';g.beginPath();g.arc(48,48,16,0,7);g.fill();g.fillStyle='#f2f5f3';g.font='600 34px Figtree, sans-serif';g.fillText(name,78,47);g.fillStyle=open?'#ffb3ab':unl?'#ffd27a':'#a9d9c2';g.font='500 24px Figtree, sans-serif';g.fillText((open?'Open':'Closed')+(lock==='locked'?' · Locked':unl?' · Unlocked':''),78,74);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+/* front door smart lock: a padlock on the door (shown when the door labels are off), green locked / amber unlocked */
+function padlock(lock){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),unl=lock==='unlocked',col=unl?'#ffb13d':'#5dd39e';g.fillStyle='rgba(8,12,11,.82)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.strokeStyle=col;g.lineWidth=10;g.lineCap='round';g.beginPath();if(unl){g.arc(64,48,20,Math.PI,0);g.lineTo(84,40)}else{g.arc(64,52,20,Math.PI,0);g.lineTo(84,64);g.moveTo(44,52);g.lineTo(44,64)}g.stroke();g.fillStyle=col;g.beginPath();g.roundRect(36,60,56,42,8);g.fill();g.fillStyle='rgba(8,12,11,.85)';g.beginPath();g.arc(64,78,6,0,7);g.fill();g.fillRect(61,80,6,12);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+const lockSp=new T.Sprite(new T.SpriteMaterial({map:padlock('locked'),depthTest:false,transparent:true}));lockSp.scale.set(.85,.85,1);lockSp.position.set(-1.94,2.9,3.5);lockSp.renderOrder=6;lockSp.visible=false;root.add(lockSp);
 for(const k in doorsDef){const s=new T.Sprite(new T.SpriteMaterial({map:label(k,'closed'),depthTest:false,transparent:true}));s.scale.set(3.3,.88,1);s.position.set(...doorsDef[k]);s.renderOrder=5;root.add(s);markers[k]=s}
 
 /* ---------- sky ---------- */
@@ -296,7 +299,7 @@ const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;const h=Math.floor(m/60),mm=Str
 const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
 
 /* ---------- state ---------- */
-const S={cams:{},live:true,min:nowMin(),weather:'clear',wind:8,xmas:null,armed:false,markers:!!opt.markers,play:false,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,doors:{Front:'closed','Side porch':'closed',Slider:'closed',Basement:'closed'}};
+const S={cams:{},live:true,min:nowMin(),weather:'clear',wind:8,xmas:null,armed:false,markers:!!opt.markers,play:false,spin:!matchMedia('(prefers-reduced-motion: reduce)').matches,doors:{Front:'closed','Side porch':'closed',Slider:'closed',Basement:'closed'},lock:''};
 const WX={clear:{ov:0,cl:3,name:'Clear'},partly:{ov:.25,cl:8,name:'Partly cloudy'},cloudy:{ov:.75,cl:16,name:'Cloudy'},rain:{ov:.85,cl:16,name:'Rain'},storm:{ov:1,cl:16,name:'Thunderstorm'},snow:{ov:.8,cl:16,name:'Snow'},fog:{ov:.9,cl:6,name:'Fog'}};
 const winds=[[6,'Calm'],[16,'Breezy'],[30,'Windy']];
 let snowAmt=0,ovS=0;
@@ -322,7 +325,8 @@ canvas.addEventListener('pointerdown',e=>{tapDown=[e.clientX,e.clientY,performan
 canvas.addEventListener('pointerup',e=>{if(tapDown&&tapDown[3]<=1&&Math.hypot(e.clientX-tapDown[0],e.clientY-tapDown[1])<9&&performance.now()-tapDown[2]<400&&opt.onTap)opt.onTap();tapDown=null});
 const api={
  set(o){if(o.weather&&WX[o.weather])S.weather=o.weather;if(o.wind!=null)S.wind=o.wind;if(o.lights!==undefined)S.xmas=o.lights;if(o.armed!=null)S.armed=!!o.armed;if(o.cams)S.cams=o.cams;if(o.markers!=null)S.markers=o.markers;
-  if(o.doors)for(const k in o.doors)if(markers[k]&&S.doors[k]!==o.doors[k]){S.doors[k]=o.doors[k];markers[k].material.map=label(k,o.doors[k])}},
+  if(o.lock!==undefined&&o.lock!==S.lock){S.lock=o.lock||'';markers.Front.material.map=label('Front',S.doors.Front,S.lock);if(S.lock)lockSp.material.map=padlock(S.lock)}
+  if(o.doors)for(const k in o.doors)if(markers[k]&&S.doors[k]!==o.doors[k]){S.doors[k]=o.doors[k];markers[k].material.map=label(k,o.doors[k],k==='Front'?S.lock:'')}},
  zoomIn(cb){zoom={t:0,from:rad,to:baseRad*.42,cb}},
  reset(){zoom=null;rad=baseRad},
  pause(p){paused=p;if(!p){last=performance.now();requestAnimationFrame(frame)}},
@@ -378,6 +382,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  // alarm + markers
  const pul=.55+.45*Math.sin(t*3.2);ringM.opacity=S.armed?pul:0;ring.visible=ring2.visible=S.armed;
  for(const k in markers){const n=doorN[k];markers[k].visible=S.markers&&(n[0]*Math.sin(th)+n[1]*Math.cos(th))>-.15}
+ lockSp.visible=!S.markers&&!!S.lock&&Math.cos(th)>-.15;
  // camera
  idle+=dt;if(S.spin&&idle>5)th+=dt*.05;
  cam.position.set(tgt.x+rad*Math.sin(ph)*Math.sin(th),tgt.y+rad*Math.cos(ph),tgt.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(tgt);

@@ -205,7 +205,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   const $ = id => document.getElementById(id);
   const N = window.PabloNative || null;            // Pablo Show; missing in a plain browser (preview)
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const S = { doors: null, mode: "", phase: "idle", entry: "", wx: {}, lights: null, brain: !N };
+  const S = { doors: null, mode: "", phase: "idle", entry: "", wx: {}, lights: null, lock: "", brain: !N };
   let H = null, open = null, camTimer = null;
 
   // ---------------- the house ----------------
@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   }
   const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   add("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js")
-    .then(() => add("house3d.js?v=1"))
+    .then(() => add("house3d.js?v=2"))
     .then(() => {
       H = House3D($("c"), { markers: true });
       if(S.wx.weather) H.set({ weather: S.wx.weather, wind: S.wx.wind });
@@ -250,7 +250,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     else if(!S.doors && !S.mode) t = "Waiting for the TV";
     else {
       const doors = !S.doors ? "" : open.length === 0 ? "All four doors are closed." : open.length === 1 ? open[0] + " is open." : open.slice(0, -1).join(", ") + " and " + open[open.length - 1] + " are open.";
-      t = (armed ? armed + (exit ? ", starting." : ".") : "Disarmed.") + " " + doors;
+      t = (armed ? armed + (exit ? ", starting." : ".") : "Disarmed.") + " " + doors +
+        (S.lock === "locked" ? " Front door locked." : S.lock === "unlocked" ? " Front door unlocked." : "");
     }
     $("state").className = "state" + (siren || count ? " bad" : open.length ? " warn" : "");
     $("state").querySelector("span").textContent = t;
@@ -260,8 +261,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   // ---------------- Pablo Show tells us things ----------------
   window.pablo = {
     doors(o){
-      S.doors = o || {};
-      if(H){ const d = {}; Object.keys(S.doors).forEach(k => d[k] = S.doors[k] ? "open" : "closed"); H.set({ doors: d }); }
+      o = Object.assign({}, o || {});
+      if("_lock" in o){ S.lock = o._lock === "locked" || o._lock === "unlocked" ? o._lock : ""; delete o._lock; }   // the front door smart lock, from the TV
+      S.doors = o;
+      if(H){ const d = {}; Object.keys(S.doors).forEach(k => d[k] = S.doors[k] ? "open" : "closed"); H.set({ doors: d, lock: S.lock || "" }); }
       state();
     },
     alarm(mode, phase, entry){

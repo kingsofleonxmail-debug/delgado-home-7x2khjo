@@ -1141,7 +1141,7 @@ body.viewing .ho-phone{display:none !important}
   <footer class="foot"><span id="fName"></span><span id="updated">Starting…</span><span>Live dashboard · v12.4</span><button type="button" class="btn small" data-opt="school"></button><button type="button" class="btn small" data-opt="shop"></button><button type="button" class="btn small" data-opt="net"></button></footer>
 </div>
 
-<script src="house-map.js"></script>
+<script src="house-map.js?v=2"></script>
 <script>
 const ICONS = {
   wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
@@ -3248,13 +3248,14 @@ function houseState(){
     secs: count ? Math.max(0, Math.ceil((d.entry.at + (d.entry.door === "Basement" ? 90000 : 60000) - now) / 1000)) : exit,
     time: new Date().toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }),
     doors: (d.doors && d.doors.list) || [], motion: age < 300000 ? (h.motion || []) : [], people: age < 120000 ? (h.people || []) : [],
-    presence: d.presence || {}, cams, now, stale: age };
+    presence: d.presence || {}, cams, now, stale: age,
+    lock: d.lock && Date.now() - (d.lock.at || 0) < 12 * 3600000 ? (d.lock.state || "") : "" };
 }
 function renderHouse(){
   if(!window.houseMap || !$("hmMap")) return;
   const st = houseState(); if(!st) return;
   const wide = $("hmMap").clientWidth > 700;
-  const key = JSON.stringify([wide, st.mode, st.phase, st.secs, st.time, st.doors, st.motion, st.people, st.presence, st.cams, st.stale > 120000]);
+  const key = JSON.stringify([wide, st.mode, st.phase, st.secs, st.time, st.doors, st.motion, st.people, st.presence, st.cams, st.stale > 120000, st.lock]);
   if(key === renderHouse.key) return;            // redrawing restarts the glow animations: only when something changed
   renderHouse.key = key;
   $("hmMap").innerHTML = houseMap(st, { panel: wide, clean: theme === "blueprint" });
@@ -3269,7 +3270,7 @@ function h3Load(){
   if(H3.loading || H3.out || H3.failed) return; H3.loading = true;
   const add = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
   (window.THREE ? Promise.resolve() : add("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"))
-    .then(() => Promise.all([add("house3d.js?v=1"), add("house-inside.js?v=1")]))
+    .then(() => Promise.all([add("house3d.js?v=2"), add("house-inside.js?v=1")]))
     .then(() => { H3.out = House3D($("h3oc"), { markers:false, onTap: h3In }); h3Watch(); h3Feed(); })
     .catch(() => h3Fail()).finally(() => { H3.loading = false; });
 }
@@ -3315,7 +3316,8 @@ function h3Feed(){
   if(st){
     const open = st.doors.filter(x => x.open).map(x => x.name), siren = st.phase === "siren";
     $("h3st").className = "h3chip st" + (siren ? " bad" : open.length || st.phase === "count" ? " warn" : "");
-    $("h3st").innerHTML = "<i></i>" + esc((siren ? "Alarm · " + st.entryDoor : alName(st.mode)) + " · " + (open.length ? open.join(", ") + " open" : "all doors closed"));
+    $("h3st").innerHTML = "<i></i>" + esc((siren ? "Alarm · " + st.entryDoor : alName(st.mode)) + " · " + (open.length ? open.join(", ") + " open" : "all doors closed") +
+      (st.lock === "locked" ? " · 🔒 front locked" : st.lock === "unlocked" ? " · 🔓 front unlocked" : ""));
   }
   // camera strip: who each camera saw last
   const names = H3CAMS.concat(Object.keys(seen).filter(k => !H3CAMS.includes(k)));
@@ -3325,7 +3327,7 @@ function h3Feed(){
   if(!H3.out) return;
   const cams = {}; Object.keys(seen).forEach(k => cams[k] = Math.max(0, (now - seen[k]) / 1000));
   const doors = {}; (st ? st.doors : []).forEach(x => doors[x.name] = x.open ? "open" : "closed");
-  H3.out.set(Object.assign({ cams, doors, armed: !!st && st.mode !== "off", lights: SHELLY.on === null ? null : SHELLY.on }, h3Weather()));
+  H3.out.set(Object.assign({ cams, doors, lock: st ? st.lock : "", armed: !!st && st.mode !== "off", lights: SHELLY.on === null ? null : SHELLY.on }, h3Weather()));
   const i = H3.out.info || {}; $("h3tm").textContent = [i.time, i.weather].filter(Boolean).join(" · ");
   if(H3.inn && st) H3.inn.set({ people: st.people, doors: st.doors, motion: st.motion, night: !!i.night });
 }
