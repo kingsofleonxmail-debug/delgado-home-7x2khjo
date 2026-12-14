@@ -128,7 +128,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #frame .fadeb{position:absolute;left:0;right:0;bottom:130px;height:150px;background:linear-gradient(180deg,rgba(11,14,18,0),#0B0E12);pointer-events:none}
 #frame .bar{position:absolute;left:0;right:0;bottom:0;height:130px;background:#0B0E12;border-top:1px solid rgba(255,255,255,.05);
   display:flex;align-items:center;gap:34px;padding:0 280px 0 46px}
-#ftime{font-family:"Inter Display";font-weight:200;font-size:62px;letter-spacing:-.04em;line-height:1}
+#ftime{position:absolute;left:44px;top:26px;z-index:2;font-family:"Inter Display";font-weight:200;font-size:170px;letter-spacing:-.045em;line-height:1;
+  text-shadow:0 2px 24px rgba(0,0,0,.45),0 0 2px rgba(0,0,0,.3);pointer-events:none}
+#frame .fadet{position:absolute;left:0;top:0;width:760px;height:300px;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 0 0,rgba(0,0,0,.42),rgba(0,0,0,0) 70%)}
 #frame .sep{width:1px;height:52px;background:rgba(241,243,245,.1);flex:none}
 #frame .kk{font-size:14px;color:var(--fog);margin-bottom:5px;white-space:nowrap}
 #frame .vv{font-size:18px;white-space:nowrap}
@@ -207,10 +210,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 <div id="frame" aria-label="Photo frame">
   <p id="fmsg"></p>
+  <div class="fadet"></div>
+  <div id="ftime">--:--</div>
   <div class="fadeb"></div>
   <div class="bar">
-    <div id="ftime">--:--</div>
-    <div class="sep"></div>
     <div><div class="kk" id="fday"></div><div class="vv" id="fwx">&nbsp;</div></div>
     <div class="sep"></div>
     <div class="hs"><div class="kk">House</div><div class="vv" id="fstate"><i></i><span></span></div></div>
