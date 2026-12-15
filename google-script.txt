@@ -2062,8 +2062,11 @@ function handleAlarm(b) {
           alarmSend("🛡️ Everyone's out — the alarm armed itself (Away) at " + fmtTime(Date.now()) + ".", null, null, false);
           msg += " · armed Away";
         } else {
-          alarmSend("🚗 You're both out and the boys may be home. Arm the alarm?", null, alarmArmButtons(), true);
-          msg += " · asked on Telegram";
+          // The boys may still be home: arm Away anyway (they'll need the PIN to open a door)
+          alarmSet(a, "away", "", "both parents left");
+          alarmSend("🛡️ You're both out — the alarm armed itself (Away) at " + fmtTime(Date.now()) +
+            ".\nThe boys may be home: opening a door will need the PIN.", null, null, true);
+          msg += " · armed Away (boys may be home)";
         }
       }
       alarmWrite(a);
@@ -2192,13 +2195,8 @@ function alarmSavePhoto(img, what) {
 
 /** Called from setTick when a boy's "left for school" ticks. */
 function alarmSchoolLeft(k, date) {
-  const checks = readChecks(date), extra = [];
-  const bothGone = KIDS.every(function (_, i) { return (checks[i] || [])[0]; });
-  if (bothGone) {
-    const d = alarmDoors(), front = d && (d.list || []).filter(function (x) { return /front/i.test(x.name); })[0];
-    extra.push(!front || Date.now() - d.at > 15 * 60000 ? "Front door: no reading from the sensor"
-      : front.open ? "⚠️ Front door is OPEN" : "Front door: closed ✅");
-  }
+  const extra = [];
+  try { extra.push(schoolFrontDoor(KIDS[k])); } catch (err) { console.log("front door check: " + err); }
   if (KIDS[k] === "Vinny") {
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -2214,6 +2212,29 @@ function alarmSchoolLeft(k, date) {
     } finally { lock.releaseLock(); }
   }
   return extra;
+}
+
+/**
+ * After each "left for school": front door open → its own loud Telegram message. Closed → check the lock
+ * (asks SwitchBot for the live state) and lock it if it's unlocked. With no recent sensor reading it doesn't
+ * lock, since the bolt could hit an open door. Returns a line for the "left for school" message.
+ */
+function schoolFrontDoor(kid) {
+  const d = alarmDoors(), front = d && (d.list || []).filter(function (x) { return /front/i.test(x.name); })[0];
+  if (!front || Date.now() - d.at > 15 * 60000) return "Front door: no reading from the sensor, so I didn't lock it";
+  if (front.open) {
+    alarmSend("⚠️ Front door is OPEN — " + kid + " just left for school · " + fmtTime(Date.now()), null, null, true);
+    return "⚠️ Front door is OPEN";
+  }
+  if (!SETTINGS.getProperty("SB_LOCK_ID")) return "Front door: closed ✅";
+  const st = lockRefresh().state;
+  if (st === "locked") return "Front door: closed and locked 🔒";
+  if (st !== "unlocked") return "Front door: closed ✅ · lock: " + (st || "no reading");
+  const r = lockCommand("lock");
+  if (!r.ok) return "Front door: closed but ⚠️ UNLOCKED — couldn't lock it (" + r.message + ")";
+  const a = alarmRead(); alarmLog(a, "Front door locked (" + kid + " left for school)"); alarmWrite(a);
+  lockSet("locked");
+  return "Front door: closed · was unlocked, so I locked it 🔒";
 }
 
 /** Telegram's "Arm" buttons land here (secret link; arming only — disarming always takes the PIN). */
