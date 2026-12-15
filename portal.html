@@ -38,6 +38,23 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .aline.warn,#falarm.warn{color:var(--amber)}.aline.warn i,#falarm.warn i{background:var(--amber)}
 .aline.quiet i,#falarm.quiet i{background:var(--fog)}
 #fablk{display:none}#fablk.on{display:block}
+
+/* child lock (per Portal, switched on in Pablo Show's settings): hold the pill 3 s to unlock, locks again after 2 min */
+#lockpill{position:fixed;right:40px;top:26px;z-index:30;display:none;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:999px;
+  background:rgba(20,27,38,.92);border:1px solid rgba(241,243,245,.12);font-size:16px;font-weight:500;color:var(--paper,#F1F3F5);user-select:none;-webkit-user-select:none;touch-action:none}
+body.kidlock #lockpill{display:flex}
+body.kidlock #top{display:none}
+#lockpill .ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none;
+  background:conic-gradient(var(--sage) var(--p,0%),rgba(241,243,245,.08) 0)}
+#lockpill .ring:before{content:"";position:absolute;inset:4px;border-radius:50%;background:#141B26}
+#lockpill svg{position:relative;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lockpill small{display:block;font-size:13px;color:var(--fog);font-weight:400;margin-top:2px}
+#lockpill .open{display:none}body.unlocked #lockpill .open{display:block}body.unlocked #lockpill .shut{display:none}
+body.locked .keys .k{opacity:.32;filter:saturate(.3)}
+body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
+#lockhint{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:30;padding:10px 18px;border-radius:12px;background:rgba(20,27,38,.95);
+  border:1px solid rgba(226,166,90,.5);color:var(--amber);font-size:16px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s}
+#lockhint.on{opacity:1}
 .mid{display:flex;flex-direction:column;gap:18px;min-width:0}
 .state{display:flex;align-items:center;gap:12px;font-size:18px;white-space:nowrap}
 .state i{width:9px;height:9px;border-radius:50%;background:var(--sage);flex:none}
@@ -150,6 +167,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <div class="fade"></div>
 <div id="flat"></div>
 <div id="top"><i></i><span>Pablo is listening</span></div>
+<div id="lockpill" aria-label="Child lock">
+  <div class="ring"><svg class="shut" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg></div>
+  <div id="locktext">Child lock on<small>Hold 3 seconds to unlock</small></div>
+</div>
+<div id="lockhint">Locked. Hold the lock at the top for 3 seconds.</div>
 
 <div id="dim"></div>
 
@@ -306,6 +328,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     $("state").className = "state" + (siren || count ? " bad" : open.length ? " warn" : "");
     $("state").querySelector("span").textContent = t;
     $("k-alarm").classList.toggle("alert", siren || count);
+    document.body.classList.toggle("alarming", siren || count || exit);
     $("fstate").className = "vv" + (siren || count ? " bad" : open.length ? " warn" : "");
     $("fstate").querySelector("span").textContent = t;
   }
@@ -598,6 +621,62 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   }, 20000);
   frameList(false); setInterval(() => frameList(false), 15 * 60000);
 
+  // ---------------- child lock ----------------
+  const L = { on: false, locked: false, last: Date.now(), hintT: null, raf: 0 };
+  const RELOCK_MIN = 2, HOLD_MS = 3000;
+  function lockDraw(){
+    document.body.classList.toggle("kidlock", L.on);
+    document.body.classList.toggle("locked", L.on && L.locked);
+    document.body.classList.toggle("unlocked", L.on && !L.locked);
+    $("lockpill").style.setProperty("--p", "0%");
+    $("locktext").innerHTML = L.locked ? "Child lock on<small>Hold 3 seconds to unlock</small>" : "Unlocked<small>Locks again after " + RELOCK_MIN + " min \u00b7 tap to lock</small>";
+    try { N && N.locked && N.locked(L.on && L.locked); } catch(e){}
+  }
+  function lockSet(locked){ L.locked = locked; L.last = Date.now(); if(locked) closeSheet(true); lockDraw(); }
+  function lockHint(){
+    $("lockhint").classList.add("on"); clearTimeout(L.hintT);
+    L.hintT = setTimeout(() => $("lockhint").classList.remove("on"), 2500);
+  }
+  window.pablo.lockHint = () => { if(L.on && L.locked) lockHint(); };
+  window.pablo.childLock = on => { L.on = !!on; lockSet(L.on); };
+  try { L.on = !!(N && N.childLock && N.childLock()); } catch(e){ L.on = false; }
+  L.locked = L.on; lockDraw();
+  // hold the pill: the ring fills over 3 s, letting go early cancels; a tap while unlocked locks it again
+  let holdStart = 0;
+  $("lockpill").addEventListener("pointerdown", e => {
+    e.stopPropagation();
+    if(!L.locked) return;
+    try { $("lockpill").setPointerCapture(e.pointerId); } catch(_){}
+    holdStart = performance.now();
+    const step = t => {
+      if(!holdStart) return;
+      const p = Math.min(1, (t - holdStart) / HOLD_MS);
+      $("lockpill").style.setProperty("--p", (p * 100).toFixed(1) + "%");
+      if(p >= 1){ holdStart = 0; L.unlockedAt = Date.now(); lockSet(false); return; }
+      L.raf = requestAnimationFrame(step);
+    };
+    L.raf = requestAnimationFrame(step);
+    $("locktext").innerHTML = "Keep holding\u2026<small>Unlocking</small>";
+  });
+  ["pointerup", "pointercancel"].forEach(ev => $("lockpill").addEventListener(ev, () => {
+    if(!holdStart) return;
+    holdStart = 0; cancelAnimationFrame(L.raf); lockDraw();
+  }));
+  $("lockpill").addEventListener("click", e => {
+    e.stopPropagation();
+    if(L.on && !L.locked && !holdStart && Date.now() - (L.unlockedAt || 0) > 1500) lockSet(true);   // not the hold that just unlocked it
+  });
+  document.addEventListener("pointerdown", () => { if(L.on && !L.locked) L.last = Date.now(); }, true);
+  setInterval(() => { if(L.on && !L.locked && Date.now() - L.last > RELOCK_MIN * 60000) lockSet(true); }, 15000);
+  // while locked, taps do nothing (and say how to unlock), except: leaving the photo frame, and the Alarm key while the alarm is going off
+  document.addEventListener("click", e => {
+    if(!(L.on && L.locked) || F.on || e.target.closest("#lockpill")) return;
+    const k = e.target.closest("[data-key]");
+    if(k && k.dataset.key === "alarm" && document.body.classList.contains("alarming")) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    lockHint();
+  }, true);
+
   // ---------------- taps ----------------
   document.addEventListener("click", e => {
     if(F.on){ frameExit(); return; }
@@ -630,7 +709,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   });
   // hold the clock for Pablo's settings
   let holdT = null;
-  $("clock").addEventListener("pointerdown", () => { holdT = setTimeout(() => N && N.settings(), 900); });
+  $("clock").addEventListener("pointerdown", () => { if(L.on && L.locked) return; holdT = setTimeout(() => N && N.settings(), 900); });
   ["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("clock").addEventListener(ev, () => clearTimeout(holdT)));
 
   weather();
