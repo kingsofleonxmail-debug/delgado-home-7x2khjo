@@ -31,6 +31,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .deck{position:fixed;z-index:5;left:0;right:0;bottom:0;height:224px;display:grid;grid-template-columns:268px 1fr 220px;align-items:center;padding:0 0 18px 46px}
 .clock b{display:block;font-family:"Inter Display";font-weight:200;font-size:92px;letter-spacing:-.04em;line-height:1}
 .clock p{margin-top:8px;font-size:17px;line-height:1.35;color:var(--fog)}
+/* Alarm 1 from Tiempo (11 PM to 7 AM) */
+.aline{display:none;margin-top:10px;font-size:16px;color:var(--ink2,#C9D2DE);white-space:nowrap}
+.aline.on{display:block}
+.aline i,#falarm i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sage);margin-right:9px;vertical-align:1px}
+.aline.warn,#falarm.warn{color:var(--amber)}.aline.warn i,#falarm.warn i{background:var(--amber)}
+.aline.quiet i,#falarm.quiet i{background:var(--fog)}
+#fablk{display:none}#fablk.on{display:block}
 .mid{display:flex;flex-direction:column;gap:18px;min-width:0}
 .state{display:flex;align-items:center;gap:12px;font-size:18px;white-space:nowrap}
 .state i{width:9px;height:9px;border-radius:50%;background:var(--sage);flex:none}
@@ -214,13 +221,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <div><div class="kk" id="fday"></div><div class="vv" id="fwx">&nbsp;</div></div>
     <div class="sep"></div>
     <div><div class="kk">Photo</div><div class="vv" id="fnum">&ndash;</div></div>
+    <div class="sep" id="fasep" style="display:none"></div>
+    <div id="fablk"><div class="kk">Tomorrow</div><div class="vv" id="falarm"><i></i><span></span></div></div>
     <div class="sep"></div>
     <div class="hs"><div class="kk">House</div><div class="vv" id="fstate"><i></i><span></span></div></div>
   </div>
 </div>
 
 <div class="deck">
-  <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p></div>
+  <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p><p class="aline" id="aline"><i></i><span></span></p></div>
   <div class="mid">
     <div class="state" id="state"><i></i><span>Waiting for the TV</span></div>
     <div class="keys">
@@ -297,7 +306,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     $("state").className = "state" + (siren || count ? " bad" : open.length ? " warn" : "");
     $("state").querySelector("span").textContent = t;
     $("k-alarm").classList.toggle("alert", siren || count);
-    $("fstate").className = siren || count ? "bad" : open.length ? "warn" : "";
+    $("fstate").className = "vv" + (siren || count ? " bad" : open.length ? " warn" : "");
     $("fstate").querySelector("span").textContent = t;
   }
 
@@ -459,6 +468,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     tv("drive", { src: R.src, id: c.id }, j => { $("psave").textContent = j.ok === false || j.error ? (j.error || "Couldn't save it") : "Saved to Google Drive"; });
   });
   $("pv").addEventListener("error", () => { if($("pv").getAttribute("src")) $("pmsg").textContent = "That clip wouldn't play."; });
+
+  // ---------------- Alarm 1 (Tiempo on the phone tells Pablo's brain; shown 11 PM to 7 AM) ----------------
+  const TI = { d: null };
+  function lateNight(){ const h = +new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: TZ }) % 24; return h >= 23 || h < 7; }
+  function alarmText(){
+    const d = TI.d, a = d && d.alarm1;
+    if(!a || !d.got || Date.now() - d.got > 36 * 3600000) return { t: "Tiempo hasn't checked in", s: "No word from Tiempo", c: "quiet" };
+    if(a.on) return { t: "Alarm 1 \u00b7 " + a.time, s: "Alarm 1 \u00b7 " + a.time, c: "" };
+    if(a.tomorrow) return { t: "Alarm 1 is off for tomorrow", s: "Alarm 1 is off", c: "warn" };
+    return { t: "Alarm 1 isn't set for tomorrow", s: "Alarm 1 not set", c: "quiet" };
+  }
+  function alarmShow(){
+    const on = lateNight(), x = alarmText();
+    $("aline").className = "aline" + (on ? " on" : "") + (x.c ? " " + x.c : "");
+    $("aline").querySelector("span").textContent = x.t;
+    $("fablk").className = on ? "on" : ""; $("fasep").style.display = on ? "" : "none";
+    $("falarm").className = "vv" + (x.c ? " " + x.c : "");
+    $("falarm").querySelector("span").textContent = x.s;
+  }
+  function alarmLoad(){
+    const base = brainBase();
+    if(!base || !lateNight()){ alarmShow(); return; }
+    const name = "_tiempo" + Date.now(), tag = document.createElement("script");
+    const done = () => { delete window[name]; tag.remove(); alarmShow(); };
+    window[name] = j => { TI.d = j || {}; done(); };
+    tag.onerror = done;
+    tag.src = base + "/portal/tiempo?cb=" + name + "&t=" + Date.now();
+    document.head.appendChild(tag);
+  }
+  alarmLoad(); setInterval(alarmLoad, 5 * 60000); setInterval(alarmShow, 60000);
 
   // ---------------- photo frame ----------------
   // Photos from the "Pablo Frame" folder in Google Drive, copied to the gaming PC by Pablo's brain. Shows by itself
