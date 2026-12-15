@@ -471,13 +471,21 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   function frameList(sync, cb){
     const base = brainBase();
     if(!base){ cb && cb(); return; }
-    fetch(base + "/portal/frame" + (sync ? "?sync=1" : ""), { cache: "no-store" }).then(r => r.json()).then(j => {
+    // loaded as a script (like the camera pictures load as images), so the page's https address doesn't block it
+    const name = "_frame" + Date.now(), tag = document.createElement("script");
+    let done = false;
+    const finish = () => { if(done) return; done = true; delete window[name]; tag.remove(); cb && cb(); };
+    window[name] = j => {
       const ids = (j.photos || []).map(p => p.id);
       const same = ids.length === F.list.length && ids.every(id => F.list.includes(id));
       if(!same){ F.list = shuffle(ids); F.i = 0; }
       F.status = j.status || "";
-      cb && cb();
-    }).catch(() => cb && cb());
+      finish();
+    };
+    tag.onerror = finish;
+    setTimeout(finish, 15000);
+    tag.src = base + "/portal/frame?cb=" + name + (sync ? "&sync=1" : "") + "&t=" + Date.now();
+    document.head.appendChild(tag);
   }
   function slideEl(){
     const d = document.createElement("div"); d.className = "slide";
