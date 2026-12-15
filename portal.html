@@ -521,11 +521,21 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       F.err = 0; F.shown = true; $("fmsg").style.display = "none";
       $("fnum").textContent = ((F.i - 1 + F.list.length) % F.list.length + 1) + " of " + F.list.length;
       el.classList.toggle("tall", pic.naturalHeight > pic.naturalWidth * 0.9);
-      el.querySelector(".blur").src = url;
+      el.querySelector(".blur").src = pic.src;
       el.classList.add("on"); F.slides[F.cur].classList.remove("on"); F.cur ^= 1;
       F.t = setTimeout(frameNext, EVERY_S * 1000);
     };
-    pic.onerror = () => { clearTimeout(watchdog); fail("the picture didn't load"); };
+    // if the picture won't load directly, fetch its bytes and show those; if that fails too, say exactly what happened
+    let tried = false;
+    pic.onerror = () => {
+      if(tried){ clearTimeout(watchdog); fail(F.why || "the picture didn't load"); return; }
+      tried = true;
+      fetch(url, { cache: "no-store" }).then(r => {
+        if(!r.ok) throw new Error("the PC answered " + r.status);
+        const t = r.headers.get("Content-Type") || "?";
+        return r.blob().then(b => { F.why = "a " + Math.round(b.size / 1024) + " KB " + t + " picture this screen can't show"; if(F.blobUrl) URL.revokeObjectURL(F.blobUrl); F.blobUrl = URL.createObjectURL(b); pic.src = F.blobUrl; });
+      }).catch(e => { clearTimeout(watchdog); fail(String(e && e.message || e)); });
+    };
     pic.src = url;
   }
   function frameEnter(sync){
