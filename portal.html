@@ -119,12 +119,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #frame.on{opacity:1;pointer-events:auto}
 .slide{position:absolute;left:0;top:0;right:0;bottom:130px;overflow:hidden;opacity:0;transition:opacity 1.6s ease}
 .slide.on{opacity:1}
-.slide .blur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(36px) brightness(.5) saturate(1.15)}
+.slide .blur{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.28}
 .slide .pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .slide.tall .pic{object-fit:contain}
-.slide.on .pic{animation:drift 24s ease-in-out forwards}
-.slide.tall.on .pic{animation:none}
-@keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.09) translate(-1.6%,-.8%)}}
 #frame .fadeb{position:absolute;left:0;right:0;bottom:130px;height:150px;background:linear-gradient(180deg,rgba(11,14,18,0),#0B0E12);pointer-events:none}
 #frame .bar{position:absolute;left:0;right:0;bottom:0;height:130px;background:#0B0E12;border-top:1px solid rgba(255,255,255,.05);
   display:flex;align-items:center;gap:34px;padding:0 280px 0 46px}
@@ -215,6 +212,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="fadeb"></div>
   <div class="bar">
     <div><div class="kk" id="fday"></div><div class="vv" id="fwx">&nbsp;</div></div>
+    <div class="sep"></div>
+    <div><div class="kk">Photo</div><div class="vv" id="fnum">&ndash;</div></div>
     <div class="sep"></div>
     <div class="hs"><div class="kk">House</div><div class="vv" id="fstate"><i></i><span></span></div></div>
   </div>
@@ -520,9 +519,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     pic.onload = () => {
       if(settled || !F.on) return; settled = true; clearTimeout(watchdog);
       F.err = 0; F.shown = true; $("fmsg").style.display = "none";
+      $("fnum").textContent = ((F.i - 1 + F.list.length) % F.list.length + 1) + " of " + F.list.length;
       el.classList.toggle("tall", pic.naturalHeight > pic.naturalWidth * 0.9);
       el.querySelector(".blur").src = url;
-      pic.style.animation = "none"; void pic.offsetWidth; pic.style.animation = "";
       el.classList.add("on"); F.slides[F.cur].classList.remove("on"); F.cur ^= 1;
       F.t = setTimeout(frameNext, EVERY_S * 1000);
     };
