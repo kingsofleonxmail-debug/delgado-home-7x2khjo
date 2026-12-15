@@ -503,22 +503,31 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
       F.t = setTimeout(() => frameList(false, frameNext), 60000);
       return;
     }
-    $("fmsg").style.display = "none";
     if(!F.slides.length) F.slides = [slideEl(), slideEl()];
     const id = F.list[F.i % F.list.length]; F.i++;
     if(F.i >= F.list.length){ F.i = 0; frameList(false); }
     const el = F.slides[F.cur ^ 1], url = brainBase() + "/portal/frame/" + encodeURIComponent(id);
-    const img = new Image();
-    img.onload = () => {
-      if(!F.on) return;
-      el.classList.toggle("tall", img.naturalHeight > img.naturalWidth * 0.9);
-      el.querySelector(".blur").src = url; el.querySelector(".pic").src = url;
-      const pic = el.querySelector(".pic"); pic.style.animation = "none"; void pic.offsetWidth; pic.style.animation = "";
+    const pic = el.querySelector(".pic");
+    if(!F.shown){ $("fmsg").style.display = "grid"; $("fmsg").textContent = "Loading " + F.list.length + " photos from Pablo's brain\u2026"; }
+    let settled = false;
+    const fail = why => {
+      if(settled || !F.on) return; settled = true;
+      F.err = (F.err || 0) + 1;
+      if(!F.shown && F.err >= 3){ $("fmsg").style.display = "grid"; $("fmsg").textContent = "Pablo's brain has " + F.list.length + " photos, but this screen couldn't load them (" + why + "). Trying again\u2026"; }
+      F.t = setTimeout(frameNext, F.err >= 3 ? 10000 : 2000);
+    };
+    const watchdog = setTimeout(() => fail("no answer in 20 s"), 20000);
+    pic.onload = () => {
+      if(settled || !F.on) return; settled = true; clearTimeout(watchdog);
+      F.err = 0; F.shown = true; $("fmsg").style.display = "none";
+      el.classList.toggle("tall", pic.naturalHeight > pic.naturalWidth * 0.9);
+      el.querySelector(".blur").src = url;
+      pic.style.animation = "none"; void pic.offsetWidth; pic.style.animation = "";
       el.classList.add("on"); F.slides[F.cur].classList.remove("on"); F.cur ^= 1;
       F.t = setTimeout(frameNext, EVERY_S * 1000);
     };
-    img.onerror = () => { F.t = setTimeout(frameNext, 3000); };
-    img.src = url;
+    pic.onerror = () => { clearTimeout(watchdog); fail("the picture didn't load"); };
+    pic.src = url;
   }
   function frameEnter(sync){
     if(F.on) return;
