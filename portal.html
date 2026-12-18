@@ -147,7 +147,36 @@ body.kitchen .mid{gap:12px}
 .kk2{height:60px;padding:0 18px;border-radius:16px;background:#2A2418;border:1px solid rgba(226,166,90,.35);display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:500;white-space:nowrap;flex:none}
 .kk2 svg{width:20px;height:20px;stroke:var(--amber);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .kk2:active,.kk2.sel{background:var(--amber);color:var(--ink)}.kk2.sel svg{stroke:var(--ink)}
-.tchips{display:flex;gap:8px;min-width:0;overflow:hidden}
+.srow{display:flex;align-items:center;gap:16px;min-width:0}
+.srow .state{min-width:0;flex:1 1 auto;overflow:hidden}.srow .state span{overflow:hidden;text-overflow:ellipsis}
+.tchips{display:flex;gap:8px;min-width:0;overflow:hidden;flex:none}
+.tchips .tchip{height:38px;font-size:15px}
+/* recipes: a list sheet, and a full-screen recipe (shared from the phone with "Send to Pablo") */
+.rlist{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:absolute;left:34px;right:34px;top:110px;bottom:22px;overflow-y:auto;align-content:start}
+.rcard{background:var(--raise);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.rcard .im{height:96px;background:#222B3B center/cover no-repeat}
+.rcard b{display:block;padding:12px 14px 2px;font-size:16px;font-weight:500;line-height:1.3;max-height:52px;overflow:hidden}
+.rcard em{display:block;padding:0 14px 12px;font-style:normal;font-size:14px;color:var(--fog)}
+#recipe{position:fixed;inset:0;z-index:8;background:var(--ink);display:none;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;gap:0 34px;padding:28px 40px 24px}
+#recipe.on{display:grid}
+#recipe .head{grid-column:1/-1;display:flex;align-items:flex-start;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+#recipe .head h2{font-family:"Inter Display";font-weight:300;font-size:36px;line-height:1.1;flex:1;min-width:0}
+#recipe .head p{margin-top:6px;font-size:16px;color:var(--fog)}
+#recipe .x{position:static;flex:none}
+.ings{overflow-y:auto;min-height:0;padding-right:6px}
+.ings h3,.stps h3{font-size:15px;font-weight:500;color:var(--amber);margin-bottom:8px}
+.ing{font-size:18px;line-height:1.4;padding:9px 0;border-top:1px solid var(--line);display:flex;gap:12px}
+.ing:first-of-type{border-top:0}
+.ing.got{color:var(--fog);text-decoration:line-through}
+.stpw{display:flex;flex-direction:column;min-height:0}
+.stps{overflow-y:auto;min-height:0;flex:1;padding-right:6px}
+.stp{display:flex;gap:16px;padding:12px 14px;border-radius:16px;font-size:18px;line-height:1.45;color:var(--fog);text-align:left;width:100%}
+.stp .n{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:500}
+.stp.cur{background:var(--raise);border:1px solid rgba(226,166,90,.4);color:var(--paper);font-size:24px}
+.stp.cur .n{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.rnav{display:flex;gap:10px;padding:16px 230px 0 0;align-items:center}
+.rnav .act{font-size:18px;padding:16px 24px}
+.rnav .tbtn{background:#2A2418;border-color:rgba(226,166,90,.5);color:#F3C98A}
 .tchip{height:44px;padding:0 14px;border-radius:22px;background:#2A2418;border:1px solid var(--amber);color:#F3C98A;display:inline-flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 .tchip b{font-weight:500}.tchip i{font-style:normal}
 body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
@@ -270,6 +299,21 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
   <div class="meas" id="meas"></div>
 </section>
 
+<section class="sheet" id="s-rcp" aria-label="Recipes">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Recipes</h2><p class="sub">Shared from your phone: open a recipe page, tap Share, then Send to Pablo.</p>
+  <div class="rlist" id="rlist"></div>
+</section>
+
+<div id="recipe" aria-label="Recipe">
+  <div class="head"><div style="flex:1;min-width:0"><h2 id="rname"></h2><p id="rmeta"></p></div>
+    <div class="tchips" id="rtchips"></div>
+    <button class="x" id="rclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ings" id="rings"></div>
+  <div class="stpw"><div class="stps" id="rsteps"></div>
+    <div class="rnav"><button class="act" id="rprev">Back</button><button class="act main" id="rnext">Next step</button><button class="act tbtn" id="rtimer" style="display:none"></button></div></div>
+</div>
+
 <div id="tdone" aria-label="Timer done"><div class="box"><h1 id="tdtext">Timer is done</h1><p>Tap anywhere to stop the alarm</p></div></div>
 
 <div id="player" aria-label="Recording">
@@ -300,7 +344,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
 <div class="deck">
   <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p><p class="aline" id="aline"><i></i><span></span></p></div>
   <div class="mid">
-    <div class="state" id="state"><i></i><span>Waiting for the TV</span></div>
+    <div class="srow"><div class="state" id="state"><i></i><span>Waiting for the TV</span></div><div class="tchips" id="tchips"></div></div>
     <div class="keys">
       <button class="k" data-key="alarm" id="k-alarm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span>Alarm</span></button>
       <button class="k" data-key="cam"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Cameras</span></button>
@@ -315,7 +359,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
       <button class="kk2" data-key="tmr"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Timer</button>
       <button class="kk2" data-key="mea"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11z"/><path d="M8 12h3M8 15h2"/></svg>Measure</button>
       <button class="kk2" data-kfood><svg viewBox="0 0 24 24"><path d="M4 15h16M5 15a7 7 0 0 1 14 0M12 6v2M3 18h18"/></svg><span id="kfood">Food's ready</span></button>
-      <div class="tchips" id="tchips"></div>
+      <button class="kk2" data-key="rcp"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></svg>Recipes</button>
     </div>
   </div>
   <div></div>
@@ -461,6 +505,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     if(id === "cam"){ camTiles("cams"); camTimer = setInterval(() => refreshSnaps("cams"), 3000); }
     if(id === "rec") recOpen();
     if(id === "tmr"){ T.label = "Timer"; tSheet(); }
+    if(id === "rcp") rcpList();
     if(id === "rem") $("rsay").textContent = "Controls the living room TV";
     idle();
   }
@@ -671,7 +716,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
   }
   document.addEventListener("pointerdown", () => { F.last = Date.now(); }, true);
   setInterval(() => {
-    if(!F.on && !open && !$("player").classList.contains("on") && F.list.length && Date.now() - F.last > IDLE_MIN * 60000) frameEnter(false);
+    if(!F.on && !open && !RC.on && !$("player").classList.contains("on") && F.list.length && Date.now() - F.last > IDLE_MIN * 60000) frameEnter(false);
   }, 20000);
   frameList(false); setInterval(() => frameList(false), 15 * 60000);
 
@@ -746,6 +791,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     const more = n => n > 0 ? `<button class="tchip" data-key="tmr"><b>+${n}</b></button>` : "";
     $("tchips").innerHTML = T.list.slice(0, 2).map(chip).join("") + more(T.list.length - 2);     // the soonest two fit beside the keys
     $("ftimers").innerHTML = T.list.slice(0, 4).map(chip).join("") + more(T.list.length - 4);
+    $("rtchips").innerHTML = T.list.slice(0, 3).map(chip).join("");                                 // on the recipe screen too
   }
   function tTick(){
     const now = Date.now();
@@ -803,6 +849,72 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
   try { keysSet(N && N.kitchenKeys ? N.kitchenKeys() : false, N && N.tvKeys ? N.tvKeys() : true); } catch(e){ keysSet(false, true); }
   tDraw();
 
+  // ---------------- recipes (from Pablo's brain: shared from the phone; "next step" by voice) ----------------
+  const RC = { on: false, rec: null, step: 0, got: new Set() };
+  function jsonp(path, cb){
+    const base = brainBase();
+    if(!base){ cb({ error: "Pablo's brain isn't connected." }); return; }
+    const name = "_j" + Date.now() + Math.floor(Math.random() * 1000), tag = document.createElement("script");
+    let done = false;
+    const fin = j => { if(done) return; done = true; delete window[name]; tag.remove(); cb(j || { error: "Pablo's brain didn't answer." }); };
+    window[name] = fin; tag.onerror = () => fin(null); setTimeout(() => fin(null), 15000);
+    tag.src = base + path + (path.includes("?") ? "&" : "?") + "cb=" + name + "&t=" + Date.now();
+    document.head.appendChild(tag);
+  }
+  function rcpList(){
+    $("rlist").innerHTML = '<p class="note">Loading\u2026</p>';
+    jsonp("/portal/recipes", j => {
+      const list = j.recipes || [];
+      $("rlist").innerHTML = list.length ? list.map(r => `<button class="rcard" data-rcp="${esc(r.id)}"><div class="im"${r.image ? ` style="background-image:url('${esc(r.image).replace(/'/g, "%27")}')"` : ""}></div><b>${esc(r.name)}</b><em>${esc([r.time, r.yield].filter(Boolean).join(" \u00b7 ") || "Recipe")}</em></button>`).join("")
+        : `<p class="note">${esc(j.error || "No recipes yet. On your phone, open a recipe page, tap Share, then Send to Pablo.")}</p>`;
+    });
+  }
+  function rcpDraw(){
+    const r = RC.rec; if(!r) return;
+    $("rname").textContent = r.name;
+    $("rmeta").textContent = [r.time, r.yield, r.steps.length + " steps"].filter(Boolean).join(" \u00b7 ");
+    $("rings").innerHTML = "<h3>Ingredients</h3>" + (r.ingredients.length ? r.ingredients.map((x, i) => `<div class="ing${RC.got.has(i) ? " got" : ""}" data-ing="${i}">${esc(x)}</div>`).join("") : '<p class="note">None listed.</p>');
+    $("rsteps").innerHTML = "<h3>Steps</h3>" + r.steps.map((x, i) => `<button class="stp${i === RC.step ? " cur" : ""}" data-stp="${i}"><span class="n">${i + 1}</span><span>${esc(x.text)}</span></button>`).join("");
+    const cur = r.steps[RC.step];
+    $("rprev").style.visibility = RC.step > 0 ? "visible" : "hidden";
+    $("rnext").textContent = RC.step + 1 < r.steps.length ? "Next step" : "Done";
+    const tb = $("rtimer");
+    if(cur && cur.secs){ tb.style.display = ""; tb.textContent = "Start " + fmt(cur.secs * 1000).replace(/:00$/, "") + (cur.secs >= 3600 ? " hr" : " min") + " timer"; }
+    else tb.style.display = "none";
+    const el = $("rsteps").querySelector(".stp.cur"); if(el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function rcpStep(i, tell){
+    if(!RC.rec) return;
+    RC.step = Math.max(0, Math.min(RC.rec.steps.length - 1, i)); rcpDraw();
+    if(tell) jsonp("/portal/recipe/" + encodeURIComponent(RC.rec.id) + "?step=" + RC.step, () => {});   // so "next step" by voice follows
+  }
+  function rcpOpen(id, step){
+    if(RC.rec && RC.rec.id === id){ RC.on = true; $("recipe").classList.add("on"); rcpStep(step, false); return; }
+    jsonp("/portal/recipe/" + encodeURIComponent(id), j => {
+      if(!j.recipe){ return; }
+      if(F.on) frameExit();
+      closeSheet();
+      RC.rec = j.recipe; RC.got = new Set(); RC.on = true;
+      $("recipe").classList.add("on"); rcpStep(step || 0, false);
+    });
+  }
+  function rcpClose(){ RC.on = false; $("recipe").classList.remove("on"); }
+  window.pablo.recipe = m => {
+    if(!m) return;
+    if(m.cmd === "close"){ rcpClose(); return; }
+    if(m.id) rcpOpen(m.id, m.step || 0);
+  };
+  $("recipe").addEventListener("click", e => {
+    e.stopPropagation();
+    if(e.target.closest("#rclose")){ rcpClose(); return; }
+    const tc = e.target.closest("[data-tcancel]"); if(tc){ tCancel(tc.dataset.tcancel); return; }
+    if(e.target.closest("#rprev")){ rcpStep(RC.step - 1, true); return; }
+    if(e.target.closest("#rnext")){ if(RC.step + 1 >= RC.rec.steps.length) rcpClose(); else rcpStep(RC.step + 1, true); return; }
+    if(e.target.closest("#rtimer")){ const c = RC.rec.steps[RC.step]; if(c && c.secs) tAdd(c.secs, "Step " + (RC.step + 1)); return; }
+    const st = e.target.closest("[data-stp]"); if(st){ rcpStep(+st.dataset.stp, true); return; }
+    const ig = e.target.closest("[data-ing]"); if(ig){ const i = +ig.dataset.ing; RC.got.has(i) ? RC.got.delete(i) : RC.got.add(i); ig.classList.toggle("got"); }
+  });
+
   // ---------------- taps ----------------
   document.addEventListener("click", e => {
     if(F.on){ frameExit(); return; }
@@ -818,6 +930,8 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
       return;
     }
     if(e.target.closest("[data-close]") || e.target.id === "dim"){ closeSheet(); return; }
+    const rc = e.target.closest("[data-rcp]");
+    if(rc){ closeSheet(); rcpOpen(rc.dataset.rcp, 0); return; }
     const tc = e.target.closest("[data-tcancel]");
     if(tc){ tCancel(tc.dataset.tcancel); return; }
     const tl = e.target.closest("[data-tlabel]");
