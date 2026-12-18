@@ -151,6 +151,18 @@ body.kitchen .mid{gap:12px}
 .srow .state{min-width:0;flex:1 1 auto;overflow:hidden}.srow .state span{overflow:hidden;text-overflow:ellipsis}
 .tchips{display:flex;gap:8px;min-width:0;overflow:hidden;flex:none}
 .tchips .tchip{height:38px;font-size:15px}
+/* now playing (Spotify, read by Pablo Show): a card in the status row, and a line in the photo frame's bar */
+.music{display:none;align-items:center;gap:10px;height:52px;padding:0 6px 0 6px;border-radius:14px;background:#13241C;border:1px solid rgba(29,158,117,.55);flex:none;max-width:400px}
+.music.on{display:flex}
+.music .art{width:40px;height:40px;border-radius:8px;background:#1D3A2C center/cover no-repeat;flex:none}
+.music .mt{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.25}
+.music .mt b{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.music .mt span{font-size:13px;color:var(--fog);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.music button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.music button:active{background:rgba(29,158,117,.3)}
+.music svg{width:20px;height:20px;fill:#9FE1CB}
+#fmusic{max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* recipes: a list sheet, and a full-screen recipe (shared from the phone with "Send to Pablo") */
 .rlist{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:absolute;left:34px;right:34px;top:110px;bottom:22px;overflow-y:auto;align-content:start}
 .rcard{background:var(--raise);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;display:flex;flex-direction:column}
@@ -337,6 +349,8 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     <div class="sep" id="fasep" style="display:none"></div>
     <div id="fablk"><div class="kk">Tomorrow</div><div class="vv" id="falarm"><i></i><span></span></div></div>
     <div class="sep"></div>
+    <div id="fmblk" style="display:none"><div class="kk">Playing</div><div class="vv" id="fmusic"></div></div>
+    <div class="sep" id="fmsep" style="display:none"></div>
     <div class="hs"><div class="kk">House</div><div class="vv" id="fstate"><i></i><span></span></div></div>
   </div>
 </div>
@@ -344,7 +358,12 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
 <div class="deck">
   <div class="clock" id="clock"><b id="time">--:--</b><p id="date"></p><p class="aline" id="aline"><i></i><span></span></p></div>
   <div class="mid">
-    <div class="srow"><div class="state" id="state"><i></i><span>Waiting for the TV</span></div><div class="tchips" id="tchips"></div></div>
+    <div class="srow"><div class="state" id="state"><i></i><span>Waiting for the TV</span></div>
+      <div class="music" id="music"><div class="art" id="mart"></div><div class="mt"><b id="mtitle"></b><span id="martist"></span></div>
+        <button data-music="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button data-music="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="mplay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+        <button data-music="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+      <div class="tchips" id="tchips"></div></div>
     <div class="keys">
       <button class="k" data-key="alarm" id="k-alarm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span>Alarm</span></button>
       <button class="k" data-key="cam"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span>Cameras</span></button>
@@ -915,6 +934,24 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     const ig = e.target.closest("[data-ing]"); if(ig){ const i = +ig.dataset.ing; RC.got.has(i) ? RC.got.delete(i) : RC.got.add(i); ig.classList.toggle("got"); }
   });
 
+  // ---------------- now playing (Spotify on this Portal; Pablo Show reads it and sends play/pause/skip) ----------------
+  const MU = { pausedAt: 0 };
+  window.pablo.music = m => {
+    const on = !!(m && m.on);
+    if(on && !m.playing){ MU.pausedAt = MU.pausedAt || Date.now(); } else MU.pausedAt = 0;
+    const show = on && !(MU.pausedAt && Date.now() - MU.pausedAt > 20 * 60000);   // a song paused for 20 minutes goes away
+    $("music").classList.toggle("on", show);
+    $("fmsep").style.display = $("fmblk").style.display = show ? "" : "none";
+    if(!show) return;
+    $("mtitle").textContent = m.title || "Playing";
+    $("martist").textContent = [m.artist, m.app].filter(Boolean).join(" \u00b7 ");
+    $("mart").style.backgroundImage = m.art ? `url("${m.art}")` : "";
+    $("mplay").innerHTML = m.playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 4v16l13-8z"/>';
+    $("fmusic").textContent = (m.playing ? "" : "Paused: ") + [m.title, m.artist].filter(Boolean).join(" \u2014 ");
+  };
+  setInterval(() => { if(MU.pausedAt && Date.now() - MU.pausedAt > 20 * 60000){ $("music").classList.remove("on"); $("fmsep").style.display = $("fmblk").style.display = "none"; } }, 60000);
+  try { N && N.musicNow && N.musicNow(); } catch(e){}
+
   // ---------------- taps ----------------
   document.addEventListener("click", e => {
     if(F.on){ frameExit(); return; }
@@ -934,6 +971,8 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     if(rc){ closeSheet(); rcpOpen(rc.dataset.rcp, 0); return; }
     const tc = e.target.closest("[data-tcancel]");
     if(tc){ tCancel(tc.dataset.tcancel); return; }
+    const mb = e.target.closest("[data-music]");
+    if(mb){ try { N && N.music && N.music(mb.dataset.music); } catch(err){} return; }
     const tl = e.target.closest("[data-tlabel]");
     if(tl){ T.label = tl.dataset.tlabel; tSheet(); return; }
     const tm = e.target.closest("[data-tmin]");
