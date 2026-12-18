@@ -138,6 +138,37 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
 .rlabel{font-size:14px;color:var(--fog);margin-top:6px}
 #rsay{min-height:22px}
 
+/* kitchen row (Pablo Show setting "Kitchen keys", the Portal+ in the kitchen): Timer, Measure, Food's ready, running timers */
+.kit{display:none;gap:8px;align-items:center;min-width:0}
+body.kitchen .kit{display:flex}
+body.kitchen .deck{height:300px}
+body.kitchen .sheet{bottom:318px}
+body.kitchen .mid{gap:12px}
+.kk2{height:60px;padding:0 18px;border-radius:16px;background:#2A2418;border:1px solid rgba(226,166,90,.35);display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:500;white-space:nowrap;flex:none}
+.kk2 svg{width:20px;height:20px;stroke:var(--amber);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.kk2:active,.kk2.sel{background:var(--amber);color:var(--ink)}.kk2.sel svg{stroke:var(--ink)}
+.tchips{display:flex;gap:8px;min-width:0;overflow:hidden}
+.tchip{height:44px;padding:0 14px;border-radius:22px;background:#2A2418;border:1px solid var(--amber);color:#F3C98A;display:inline-flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
+.tchip b{font-weight:500}.tchip i{font-style:normal}
+body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
+#ftimers{position:absolute;left:52px;top:214px;z-index:2;display:flex;gap:10px}
+#ftimers .tchip{height:54px;font-size:21px;padding:0 22px;border-radius:27px;background:rgba(42,36,24,.9)}
+#tdone{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(15,21,32,.94);text-align:center}
+#tdone.on{display:grid}
+#tdone .box{border:3px solid var(--amber);border-radius:32px;padding:52px 90px;background:#1E1A14;max-width:90vw}
+#tdone h1{font-family:"Inter Display";font-weight:300;font-size:88px;letter-spacing:-.02em;color:#F3C98A;line-height:1.05}
+#tdone p{margin-top:18px;font-size:22px;color:var(--fog)}
+.mins{margin-top:16px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.min{height:72px;border-radius:16px;background:var(--raise);border:1px solid var(--line);font-family:"Inter Display";font-weight:300;font-size:30px;line-height:1}
+.min small{display:block;font-family:Inter;font-size:13px;color:var(--fog);margin-top:4px}
+.min:active{background:#2A2418}
+.meas{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:absolute;left:34px;right:34px;top:104px;bottom:22px;overflow-y:auto;align-content:start}
+.mcol{background:var(--raise);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+.mcol h3{font-size:15px;font-weight:500;color:var(--amber);margin-bottom:6px}
+.mrow{display:flex;justify-content:space-between;gap:10px;font-size:16px;padding:6px 0;border-top:1px solid var(--line)}
+.mrow:first-of-type{border-top:0}
+.mrow span:last-child{color:var(--fog);text-align:right}
+
 /* photo frame: the Pablo Frame folder in Google Drive, from Pablo's brain; Pablo Show draws Pablo bigger at the bottom right */
 #frame{position:fixed;inset:0;z-index:6;background:#07090C;opacity:0;pointer-events:none;transition:opacity .6s}
 #frame.on{opacity:1;pointer-events:auto}
@@ -226,6 +257,21 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
   </div>
 </section>
 
+<section class="sheet" id="s-tmr" aria-label="Timer">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Timer</h2><p class="sub">Pick what it's for, then how long. Or say &ldquo;Hey Pablo, 12 minute timer for pasta.&rdquo;</p>
+  <div class="chips" id="tlabels"></div>
+  <div class="mins" id="tmins"></div>
+</section>
+
+<section class="sheet" id="s-mea" aria-label="Measure">
+  <button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Measure</h2><p class="sub">Kitchen conversions</p>
+  <div class="meas" id="meas"></div>
+</section>
+
+<div id="tdone" aria-label="Timer done"><div class="box"><h1 id="tdtext">Timer is done</h1><p>Tap anywhere to stop the alarm</p></div></div>
+
 <div id="player" aria-label="Recording">
   <video id="pv" controls playsinline></video>
   <div class="bar"><h3 id="ptitle"></h3>
@@ -238,6 +284,7 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
   <p id="fmsg"></p>
   <div class="fadet"></div>
   <div id="ftime">--:--</div>
+  <div id="ftimers"></div>
   <div class="fadeb"></div>
   <div class="bar">
     <div><div class="kk" id="fday"></div><div class="vv" id="fwx">&nbsp;</div></div>
@@ -263,6 +310,12 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
       <button class="k" data-key="rem"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8" r="2"/><path d="M12 14v3"/></svg><span>Remote</span></button>
       <button class="k" data-key="photos"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/></svg><span>Photos</span></button>
       <button class="k" data-key="apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span>Apps</span></button>
+    </div>
+    <div class="kit" id="kit">
+      <button class="kk2" data-key="tmr"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Timer</button>
+      <button class="kk2" data-key="mea"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11z"/><path d="M8 12h3M8 15h2"/></svg>Measure</button>
+      <button class="kk2" data-kfood><svg viewBox="0 0 24 24"><path d="M4 15h16M5 15a7 7 0 0 1 14 0M12 6v2M3 18h18"/></svg><span id="kfood">Food's ready</span></button>
+      <div class="tchips" id="tchips"></div>
     </div>
   </div>
   <div></div>
@@ -404,16 +457,17 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
     closeSheet(true);
     open = id;
     $("s-" + id).classList.add("on"); $("dim").classList.add("on");
-    document.querySelector(`.k[data-key="${id}"]`).classList.add("sel");
+    const kb = document.querySelector(`[data-key="${id}"]`); if(kb) kb.classList.add("sel");
     if(id === "cam"){ camTiles("cams"); camTimer = setInterval(() => refreshSnaps("cams"), 3000); }
     if(id === "rec") recOpen();
+    if(id === "tmr"){ T.label = "Timer"; tSheet(); }
     if(id === "rem") $("rsay").textContent = "Controls the living room TV";
     idle();
   }
   function closeSheet(quiet){
     if(camTimer){ clearInterval(camTimer); camTimer = null; }
     document.querySelectorAll(".sheet.on").forEach(s => s.classList.remove("on"));
-    document.querySelectorAll(".k.sel").forEach(k => k.classList.remove("sel"));
+    document.querySelectorAll("[data-key].sel").forEach(k => k.classList.remove("sel"));
     if(!quiet) $("dim").classList.remove("on");
     open = null;
   }
@@ -670,12 +724,84 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
   setInterval(() => { if(L.on && !L.locked && Date.now() - L.last > RELOCK_MIN * 60000) lockSet(true); }, 15000);
   // while locked, taps do nothing (and say how to unlock), except: leaving the photo frame, and the Alarm key while the alarm is going off
   document.addEventListener("click", e => {
-    if(!(L.on && L.locked) || F.on || e.target.closest("#lockpill")) return;
+    if(!(L.on && L.locked) || F.on || e.target.closest("#lockpill") || e.target.closest("#tdone")) return;
     const k = e.target.closest("[data-key]");
     if(k && k.dataset.key === "alarm" && document.body.classList.contains("alarming")) return;
     e.stopImmediatePropagation(); e.preventDefault();
     lockHint();
   }, true);
+
+  // ---------------- kitchen: timers, measure, food's ready (Pablo Show setting "Kitchen keys") ----------------
+  const T = { list: [], n: 0, label: "Timer", done: [] };
+  try { T.list = JSON.parse(localStorage.getItem("ptimers") || "[]").filter(t => t && t.end > Date.now()); } catch(e){ T.list = []; }
+  function tSave(){ try { localStorage.setItem("ptimers", JSON.stringify(T.list)); } catch(e){} }
+  function fmt(ms){
+    let s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+  }
+  const cap = s => { s = String(s || "").trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : "Timer"; };
+  function tDraw(){
+    const now = Date.now();
+    const chip = t => `<button class="tchip" data-tcancel="${esc(t.id)}"><b>${esc(t.label)}</b><i>${fmt(t.end - now)}</i></button>`;
+    const more = n => n > 0 ? `<button class="tchip" data-key="tmr"><b>+${n}</b></button>` : "";
+    $("tchips").innerHTML = T.list.slice(0, 2).map(chip).join("") + more(T.list.length - 2);     // the soonest two fit beside the keys
+    $("ftimers").innerHTML = T.list.slice(0, 4).map(chip).join("") + more(T.list.length - 4);
+  }
+  function tTick(){
+    const now = Date.now();
+    document.querySelectorAll("[data-tcancel]").forEach(b => { const t = T.list.find(x => x.id === b.dataset.tcancel); if(t) b.querySelector("i").textContent = fmt(t.end - now); });
+  }
+  function tAdd(secs, label){
+    if(!(secs > 0)) return;
+    T.list.push({ id: Date.now() + "-" + (++T.n), label: cap(label), end: Date.now() + secs * 1000 });
+    T.list.sort((a, b) => a.end - b.end); tSave(); tDraw();
+  }
+  function tCancel(id){ T.list = T.list.filter(t => t.id !== id); tSave(); tDraw(); }
+  function tDone(){
+    const names = T.done.slice(-3);
+    $("tdtext").textContent = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1].toLowerCase() + " timers are done"
+      : (names[0] === "Timer" ? "Time's up" : names[0] + " timer is done");
+    $("tdone").classList.add("on");
+    try { N && N.ring && N.ring(); } catch(e){}
+  }
+  function tStop(){ T.done = []; $("tdone").classList.remove("on"); try { N && N.ringStop && N.ringStop(); } catch(e){} }
+  $("tdone").addEventListener("click", e => { e.stopPropagation(); tStop(); });
+  setInterval(() => {
+    const now = Date.now(), due = T.list.filter(t => t.end <= now);
+    if(due.length){ due.forEach(t => T.done.push(t.label)); T.list = T.list.filter(t => t.end > now); tSave(); tDraw(); tDone(); }
+    else if(T.list.length) tTick();
+  }, 1000);
+  // "Hey Pablo, 12 minute timer for pasta" / "cancel the timer", from Pablo's brain
+  window.pablo.voiceTimer = (secs, label, cancel) => {
+    if(cancel){
+      tStop();
+      const want = cap(label);
+      T.list = label && T.list.some(t => t.label === want) ? T.list.filter(t => t.label !== want) : [];
+      tSave(); tDraw(); return;
+    }
+    tAdd(secs, label);
+  };
+  const TLABELS = ["Timer", "Pasta", "Rice", "Eggs", "Oven", "Chicken", "Veggies"];
+  const TMINS = [1, 2, 3, 5, 8, 10, 12, 15, 20, 25, 30, 45, 60, 90];
+  function tSheet(){
+    $("tlabels").innerHTML = TLABELS.map(l => `<button class="chip${l === T.label ? " on" : ""}" data-tlabel="${l}">${l}</button>`).join("");
+    $("tmins").innerHTML = TMINS.map(m => `<button class="min" data-tmin="${m}">${m >= 60 ? (m / 60 === 1.5 ? "1\u00bd" : m / 60) : m}<small>${m >= 60 ? (m === 60 ? "hour" : "hours") : m === 1 ? "minute" : "minutes"}</small></button>`).join("");
+  }
+  const MEAS = [
+    ["Volume", [["1 cup", "16 tbsp \u00b7 8 fl oz \u00b7 237 ml"], ["\u00be cup", "12 tbsp"], ["\u2154 cup", "10 tbsp + 2 tsp"], ["\u00bd cup", "8 tbsp \u00b7 118 ml"],
+      ["\u2153 cup", "5 tbsp + 1 tsp"], ["\u00bc cup", "4 tbsp \u00b7 59 ml"], ["1 tbsp", "3 tsp \u00b7 15 ml"], ["1 tsp", "5 ml"], ["1 quart", "4 cups \u00b7 946 ml"], ["1 gallon", "16 cups"]]],
+    ["Weight", [["1 oz", "28 g"], ["1 lb", "16 oz \u00b7 454 g"], ["1 stick butter", "\u00bd cup \u00b7 113 g"], ["1 cup flour", "about 120 g"], ["1 cup sugar", "about 200 g"],
+      ["1 cup brown sugar", "about 220 g, packed"], ["1 cup rice", "about 185 g"], ["1 cup water", "237 g"]]],
+    ["Oven", [["250 \u00b0F", "120 \u00b0C"], ["300 \u00b0F", "150 \u00b0C"], ["325 \u00b0F", "165 \u00b0C"], ["350 \u00b0F", "175 \u00b0C"], ["375 \u00b0F", "190 \u00b0C"],
+      ["400 \u00b0F", "200 \u00b0C"], ["425 \u00b0F", "220 \u00b0C"], ["450 \u00b0F", "230 \u00b0C"]]],
+    ["Done inside", [["Chicken, turkey", "165 \u00b0F"], ["Ground beef, pork", "160 \u00b0F"], ["Pork chops, roast", "145 \u00b0F, rest 3 min"], ["Steak, roast beef", "145 \u00b0F, rest 3 min"],
+      ["Fish", "145 \u00b0F"], ["Leftovers", "165 \u00b0F"], ["Eggs", "firm yolk and white"]]]
+  ];
+  $("meas").innerHTML = MEAS.map(([h, rows]) => `<div class="mcol"><h3>${h}</h3>${rows.map(([a, b]) => `<div class="mrow"><span>${a}</span><span>${b}</span></div>`).join("")}</div>`).join("");
+  function keysSet(kitchen, tv){ document.body.classList.toggle("kitchen", !!kitchen); document.body.classList.toggle("notv", !tv); }
+  window.pablo.keys = keysSet;
+  try { keysSet(N && N.kitchenKeys ? N.kitchenKeys() : false, N && N.tvKeys ? N.tvKeys() : true); } catch(e){ keysSet(false, true); }
+  tDraw();
 
   // ---------------- taps ----------------
   document.addEventListener("click", e => {
@@ -692,6 +818,17 @@ body.locked.alarming .keys .k[data-key="alarm"]{opacity:1;filter:none}
       return;
     }
     if(e.target.closest("[data-close]") || e.target.id === "dim"){ closeSheet(); return; }
+    const tc = e.target.closest("[data-tcancel]");
+    if(tc){ tCancel(tc.dataset.tcancel); return; }
+    const tl = e.target.closest("[data-tlabel]");
+    if(tl){ T.label = tl.dataset.tlabel; tSheet(); return; }
+    const tm = e.target.closest("[data-tmin]");
+    if(tm){ tAdd(+tm.dataset.tmin * 60, T.label); closeSheet(); return; }
+    if(e.target.closest("[data-kfood]")){
+      if(N && N.foodReady) N.foodReady();
+      $("kfood").textContent = "Sent to Telegram"; setTimeout(() => { $("kfood").textContent = "Food's ready"; }, 3000);
+      return;
+    }
     const a = e.target.closest("[data-ask]");
     if(a){ closeSheet(); N && N.ask(a.dataset.ask); return; }
     const r = e.target.closest("[data-remote]");
