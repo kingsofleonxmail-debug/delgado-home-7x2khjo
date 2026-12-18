@@ -481,8 +481,8 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
 
   // ---------------- sheets ----------------
   const SHOWS = [["Baby Shark", "#F2C14E"], ["Ms. Rachel", "#E58FB1"], ["Elmo", "#E5624F"], ["CoComelon", "#7CC3E8"],
-    ["Finny the Shark", "#5FA8D3"], ["Pinkfong", "#F08FC0"], ["Super Simple Songs", "#9BD18B"], ["A mix", "#C9A76B"]];
-  $("shows").innerHTML = SHOWS.map(([n, c]) => `<button class="show" data-ask="${esc(n === "A mix" ? "Play a mix for Sebastian" : "Play " + n)}"><i style="background:${c}"></i><b>${esc(n === "A mix" ? "A mix of his shows" : n)}</b><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`).join("");
+    ["Finny the Shark", "#5FA8D3"], ["Danny Go!", "#F59A4B"], ["Super Simple Songs", "#9BD18B"], ["A mix", "#C9A76B"]];
+  $("shows").innerHTML = SHOWS.map(([n, c]) => `<button class="show" data-ask="${esc(n === "A mix" ? "Play a mix for Sebastian" : "Play " + n.replace(/!$/, ""))}"><i style="background:${c}"></i><b>${esc(n === "A mix" ? "A mix of his shows" : n)}</b><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`).join("");
   $("tvapps").innerHTML = ["Netflix", "YouTube", "Fireplace", "Aquarium", "Nap"].map(a => `<button class="rb" data-launch="${a}">${a}</button>`).join("");
 
   function brainBase(){ try { const ip = N && N.brain(); return ip ? "http://" + ip + ":11440" : ""; } catch(e){ return ""; } }
