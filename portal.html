@@ -161,6 +161,8 @@ body.kitchen .mid{gap:12px}
 .music button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
 .music button:active{background:rgba(29,158,117,.3)}
 .music svg{width:20px;height:20px;fill:#9FE1CB}
+.spill{display:none;height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(29,158,117,.55);background:#13241C;color:#9FE1CB;font-size:15px;align-items:center;gap:8px;flex:none;white-space:nowrap}
+.spill.on{display:inline-flex}.spill svg{width:18px;height:18px;fill:#9FE1CB}
 #fmusic{max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* recipes: a list sheet, and a full-screen recipe (shared from the phone with "Send to Pablo") */
@@ -363,6 +365,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
         <button data-music="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
         <button data-music="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="mplay"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
         <button data-music="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button></div>
+      <button class="spill" id="spill" aria-label="Wake Spotify"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.75.75 0 0 1-1 .25c-2.8-1.7-6.3-2.1-10.4-1.1a.75.75 0 1 1-.35-1.46c4.5-1 8.4-.6 11.5 1.3.35.2.46.66.25 1zm1.2-2.8a.9.9 0 0 1-1.25.3c-3.2-2-8.1-2.5-11.9-1.4a.9.9 0 1 1-.5-1.73c4.3-1.3 9.7-.7 13.3 1.6.42.26.55.82.3 1.23zm.1-2.9C14.1 8.5 7.8 8.3 4.2 9.4a1.1 1.1 0 1 1-.62-2.1c4.2-1.3 11.1-1 15.5 1.6a1.1 1.1 0 0 1-1.13 1.85z"/></svg><span id="spilltx">Spotify</span></button>
       <div class="tchips" id="tchips"></div></div>
     <div class="keys">
       <button class="k" data-key="alarm" id="k-alarm"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/></svg><span>Alarm</span></button>
@@ -461,6 +464,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     alarm(mode, phase, entry){
       S.mode = mode || ""; S.phase = phase || "idle"; S.entry = entry && entry !== "-" ? entry : "";
       if(H) H.set({ armed: S.mode && S.mode !== "off" });
+      try { N && N.away && N.away(S.mode === "away"); } catch(e){}     // no Spotify visits while nobody's home
       state();
     },
     lights(on){
@@ -941,6 +945,7 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     if(on && !m.playing){ MU.pausedAt = MU.pausedAt || Date.now(); } else MU.pausedAt = 0;
     const show = on && !(MU.pausedAt && Date.now() - MU.pausedAt > 20 * 60000);   // a song paused for 20 minutes goes away
     $("music").classList.toggle("on", show);
+    MU.showing = show; spotifyPill();
     $("fmsep").style.display = $("fmblk").style.display = show ? "" : "none";
     if(!show) return;
     $("mtitle").textContent = m.title || "Playing";
@@ -950,6 +955,19 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     $("fmusic").textContent = (m.playing ? "" : "Paused: ") + [m.title, m.artist].filter(Boolean).join(" \u2014 ");
   };
   setInterval(() => { if(MU.pausedAt && Date.now() - MU.pausedAt > 20 * 60000){ $("music").classList.remove("on"); $("fmsep").style.display = $("fmblk").style.display = "none"; } }, 60000);
+  // the Spotify pill: when nothing plays, one tap puts this screen in the phone's Spotify device list
+  function spotifyPill(){
+    let on = false; try { on = !!(N && N.spotifyOn && N.spotifyOn()); } catch(e){}
+    $("spill").classList.toggle("on", on && !MU.showing);
+  }
+  window.pablo.spotifyPill = spotifyPill;
+  spotifyPill();
+  // tell Pablo Show when Spotify visits would be in the way (a recipe or a finished timer up)
+  let busyWas = null;
+  setInterval(() => {
+    const b = RC.on || $("tdone").classList.contains("on");
+    if(b !== busyWas){ busyWas = b; try { N && N.busy && N.busy(b); } catch(e){} }
+  }, 2000);
   try { N && N.musicNow && N.musicNow(); } catch(e){}
 
   // ---------------- taps ----------------
@@ -971,6 +989,12 @@ body.notv .k[data-key="seb"],body.notv .k[data-key="rem"]{display:none}
     if(rc){ closeSheet(); rcpOpen(rc.dataset.rcp, 0); return; }
     const tc = e.target.closest("[data-tcancel]");
     if(tc){ tCancel(tc.dataset.tcancel); return; }
+    if(e.target.closest("#spill")){
+      try { N && N.spotifyWake && N.spotifyWake(); } catch(err){}
+      $("spilltx").textContent = "Pick this screen on your phone";
+      setTimeout(() => { $("spilltx").textContent = "Spotify"; }, 15000);
+      return;
+    }
     const mb = e.target.closest("[data-music]");
     if(mb){ try { N && N.music && N.music(mb.dataset.music); } catch(err){} return; }
     const tl = e.target.closest("[data-tlabel]");
